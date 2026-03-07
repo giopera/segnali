@@ -160,7 +160,7 @@ const complementarySymbols = [
     },
     {
         id: 'freccia',
-        description: 'Aggiunge (Y)~(G) (sopra) o R-(Y)~(G) (sotto)',
+        description: 'Aggiunge (Y-G) (sopra) o R-(Y-G) (sotto)',
         imageUrl: 'https://www.segnalifs.it/sfi/it/ac/images/simb/S_freccia.gif',
         above: { adds: ['(Y-G)'] },
         below: { adds: ['R-(Y-G)'] }
