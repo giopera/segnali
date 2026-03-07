@@ -155,14 +155,14 @@ const complementarySymbols = [
         id: 'Z',
         description: 'Aggiunge (Y)-(G) (sopra) o R-(Y)-(G) (sotto)',
         imageUrl: 'https://www.segnalifs.it/sfi/it/ac/images/simb/S_Z.gif',
-        above: { adds: ['(Y)-(G)'] },
-        below: { adds: ['R-(Y)-(G)'] }
+        above: { adds: ['(Y-G)'] },
+        below: { adds: ['R-(Y-G)'] }
     },
     {
         id: 'freccia',
         description: 'Aggiunge (Y-G) (sopra) o R-(Y-G) (sotto)',
         imageUrl: 'https://www.segnalifs.it/sfi/it/ac/images/simb/S_freccia.gif',
-        above: { adds: ['(Y-G)'] },
-        below: { adds: ['R-(Y-G)'] }
+        above: { adds: ['(Y)-(G)'] },
+        below: { adds: ['R-(Y)-(G)'] }
     }
 ];
