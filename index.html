@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Signal State Generator</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <h1>Signal State Generator</h1>
+
+    <div class="container">
+        <div class="main-content">
+            <div class="card">
+                <h2>Configuration</h2>
+                <div class="control-group">
+                    <label for="light-count">Number of lights:</label>
+                    <select id="light-count">
+                        <option value="1">1</option>
+                        <option value="2">2</option>
+                        <option value="3">3</option>
+                        <option value="4">4</option>
+                    </select>
+                </div>
+
+                <div id="light-galleries"></div>
+
+                <div class="control-group">
+                    <label>Complementary Symbols:</label>
+                    <div id="complements-container"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Generated States</h2>
+                <div class="output-container">
+                    <button id="generate-states">Generate States</button>
+                    <textarea id="output" readonly></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="data.js"></script>
+    <script src="valid_aspects.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
