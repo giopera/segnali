@@ -11,20 +11,15 @@ document.addEventListener('DOMContentLoaded', () => {
             item.classList.add('complement-item');
             item.innerHTML = `
                 <div class="complement-item-main">
-                    <input type="checkbox" id="comp-${symbol.id}" data-symbol-id="${symbol.id}">
                     <img src="${symbol.imageUrl}" alt="${symbol.description}">
                     <label for="comp-${symbol.id}">${symbol.description}</label>
                 </div>
                 <div class="complement-item-options">
-                    <div class="radio-group">
-                        <input type="radio" id="pos-${symbol.id}-above" name="pos-${symbol.id}" value="above" checked>
-                        <label for="pos-${symbol.id}-above">Above</label>
-                        <input type="radio" id="pos-${symbol.id}-below" name="pos-${symbol.id}" value="below">
-                        <label for="pos-${symbol.id}-below">Below</label>
-                    </div>
-                    <div class="checkbox-group">
-                        <input type="checkbox" id="dash-${symbol.id}">
-                        <label for="dash-${symbol.id}">Dashed</label>
+                    <div class="checkbox-main-group">
+                        <input type="checkbox" id="pos-${symbol.id}-above" name="pos-${symbol.id}" value="above">
+                        <label for="pos-${symbol.id}-above">Sopra</label>
+                        <input type="checkbox" id="pos-${symbol.id}-below" name="pos-${symbol.id}" value="below">
+                        <label for="pos-${symbol.id}-below">Sotto</label>
                     </div>
                 </div>
             `;
@@ -117,33 +112,24 @@ document.addEventListener('DOMContentLoaded', () => {
         }).filter(state => state));
 
         const enabledComplements = Array.from(complementsContainer.querySelectorAll('input[type="checkbox"]:checked'))
-            .filter(cb => cb.id.startsWith('comp-'));
+            .filter(cb => cb.id.startsWith('pos-'));
+
 
         enabledComplements.forEach(cb => {
-            const symbolId = cb.dataset.symbolId;
+            console.log("Complementary value: ", cb);
+            const symbolId = cb.id.replace('pos-', '').replace('-above', '').replace('-below', '');
+            
             const symbol = complementarySymbols.find(s => s.id === symbolId);
             if (symbol) {
-                const position = document.querySelector(`input[name="pos-${symbolId}"]:checked`).value;
-                const isDashed = document.getElementById(`dash-${symbolId}`).checked;
-
-                if (isDashed) {
-                    console.warn(`"Dashed" logic for symbol ${symbolId} is not yet implemented.`);
-                }
-
-                const rule = symbol[position];
+                const rule = symbol[cb.value];
                 if (rule && rule.adds) {
                     rule.adds.forEach(state => generatedStates.add(state));
                 }
             }
         });
-
-        // Only keep states that are listed in the valid aspects set
-        // validAspects contains strings like "R-Y", "(Y-G)", etc. which
-        // correspond directly to the state string we build earlier, so there's
-        // no need to normalize to a filename before checking.
-        console.log('Generated states before filtering:', generatedStates);
+        
         const finalStates = Array.from(generatedStates).filter(state => 
-            validAspects.has(state)
+            validAspects.has(state) && state.split('-').length <= count
         );
 
         outputTextarea.value = finalStates.join(';');
