@@ -105,8 +105,17 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const aspectLists = selectedBehaviors.map(b => b.aspects);
-        const baseCombinations = cartesian(...aspectLists);
+        let baseCombinations = cartesian(...aspectLists);
         
+        baseCombinations = baseCombinations.filter(combo => {
+            for (let i = 0; i < combo.length - 1; i++) {
+                if (combo[i] === 'OFF' && combo[i+1] !== 'OFF') {
+                    return false;
+                }
+            }
+            return true;
+        });
+
         let generatedStates = new Set(baseCombinations.map(combo => {
             return combo.filter(aspect => aspect !== 'OFF').join('-');
         }).filter(state => state));
