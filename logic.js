@@ -140,12 +140,13 @@ function buildSwitchTags(o) {
     add('railway:switch', type.value || 'default');
     if (!type.value) add('railway:turnout_side', o.side);
     add('railway:maxspeed:diverging', CLEAN.number(o.speed));
-    add('railway:switch:electric', o.electric);
+    const chosen = SWITCH_PARTS.filter(p => o.parts.includes(p.id));
+    add('railway:switch:electric', o.electric || (chosen.some(p => p.electric) && 'yes'));
     add('railway:local_operated', o.local);
     add('ref', CLEAN.text(o.ref));
     if (o.type === 'crossover') notes.push('Una comunicazione sono due deviatoi: metti questi tag su entrambi i nodi, ognuno con il suo numero. La way che li unisce è railway=rail con service=crossover.');
-    const untagged = SWITCH_PARTS.filter(p => o.parts.includes(p.id));
-    if (untagged.length) notes.push(`Senza un tag documentato, quindi non scritti: ${untagged.map(p => p.text.toLowerCase().replace('sid tm32', 'SID TM32').replace('(dcf)', '(DCF)')).join('; ')}.`);
+    const untagged = chosen.filter(p => !p.electric);
+    if (untagged.length) notes.push(`Senza un tag documentato, quindi non scritti: ${untagged.map(p => p.text[0].toLowerCase() + p.text.slice(1)).join('; ')}.`);
     for (const p of untagged) if (p.note) notes.push(p.note);
     return { tags, notes };
 }

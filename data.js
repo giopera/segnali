@@ -1,4 +1,4 @@
-// Fonte delle figure: https://www.segnalifs.it/sfi/it/ac/N_schematici.htm (ISD, allegato 4)
+// Fonte delle figure: ISD di RFI, allegato 4 (pagine 241-267), e https://www.segnalifs.it/sfi/it/ac/N_schematici.htm
 // Fonte dei tag: https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Signals_in_Italy
 // Attenzione: nei piani schematici G è il giallo e V il verde; in OSM Y è il giallo e G il verde.
 // Qui i colori sono sempre quelli di OSM: R, Y, G.
@@ -98,10 +98,13 @@ const SPEEDS = [
 const PLATES = ['EST', 'INT', 'INT1', 'INT2', 'INT3', 'EST1', 'EST2'];
 const PLATE_ROLES = { entry: 'Protezione, fondo giallo', exit: 'Partenza, fondo bianco' };
 
-// I due esempi con gli aspetti dichiarati da segnalifs.it.
+// Esempi delle ISD, allegato 4, con gli aspetti che dichiarano.
 const EXAMPLES = [
     { text: '1 luce: R, G, Gx, V', lamps: ['r-g-v'], above: ['x'], below: [] },
-    { text: '2 luci: R, V, R/G, R/Gx, R/V', lamps: ['r-v', 'sp-g-v'], above: [], below: ['lambda', 'x', 'v'] }
+    { text: '2 luci: R, V, R/G, R/Gx, R/V', lamps: ['r-v', 'sp-g-v'], above: [], below: ['lambda', 'x', 'v'] },
+    { text: '2 luci, 6 aspetti', lamps: ['r-g-v', 'sp-g-v'], above: ['line'], below: ['lambda', 'v'] },
+    { text: '2 luci, 11 aspetti', lamps: ['r-g-v', 'sp-g-v'], above: ['dot', 'lambda', 'x', 'line', 'z', 'arrow'], below: ['lambda', 'x', 'v'] },
+    { text: '3 luci, 15 aspetti', lamps: ['r-g-v', 'sp-g-v', 'sp-g-v'], above: ['dot', 'lambda', 'x', 'line', 'z', 'arrow'], below: ['dot', 'lambda', 'x', 'v', 'line', 'z', 'arrow'] }
 ];
 
 // ---- Deviatoi ----
@@ -113,13 +116,22 @@ const SWITCHES = [
     { id: 'crossover', text: 'Comunicazione semplice' }
 ];
 
-// Figure che si aggiungono al deviatoio. Per nessuna esiste un tag documentato.
+// Figure che si aggiungono al deviatoio. electric scrive railway:switch:electric, le altre non hanno un tag documentato.
 const SWITCH_PARTS = [
     { id: 'heavy', text: 'Armamento pesante' },
     { id: 'disc-info', text: 'Dischetto indicativo' },
     { id: 'disc-stop', text: 'Dischetto imperativo' },
     { id: 'trail', text: 'Indicatore, tallonabile' },
     { id: 'notrail', text: 'Indicatore, intallonabile' },
+    { id: 'indicator', text: 'Indicatore, inglese doppio' },
+    { id: 'drive-trail', text: 'Manovra elettrica, tallonabile', electric: true },
+    { id: 'drive-half', text: 'Manovra elettrica, non tallonabile per i treni', electric: true },
+    { id: 'drive-notrail', text: 'Manovra elettrica, non tallonabile', electric: true },
+    { id: 'lock-key', text: 'Fermadeviatoio a chiave, tallonabile' },
+    { id: 'lock-key-notrail', text: 'Fermadeviatoio a chiave, non tallonabile' },
+    { id: 'lock-electric', text: 'Fermadeviatoio elettrico, due posizioni' },
+    { id: 'control', text: 'Controllo punte aghi' },
+    { id: 'control-trail', text: 'Controllo di tallonamento' },
     { id: 'sid', text: 'Indicatore luminoso SID TM32' },
     { id: 'dcf', text: 'Dispositivo contatto funghi (DCF)' },
     { id: 'limit', text: 'Traversa limite' },
@@ -169,6 +181,7 @@ const FIELDS = {
 
 // signal: chiede verso e posizione. where: su quale oggetto OSM vanno i tag. none: perché non c'è un tag.
 // tags può essere una funzione dei valori ripuliti; notes dà gli avvisi che dipendono dai valori.
+const LEVEL_CROSSING = [['railway', 'level_crossing'], ['crossing:barrier', 'yes']];
 const boardNotes = v => v.boardType === 'distance' && v.stripes > 4 ? ['Le tavole distanziometriche sono 4: controlla il numero di strisce.'] : [];
 const needsNumber = (a, b) => v => v[a] || v[b] ? [] : ['Scrivi almeno un numero: senza, il cartello non ha tag.'];
 const ranks = (key, field) => v => signalTags(key, `IT:${Math.min(3, (v[field] || '').split(';').length)}R`, 'sign');
@@ -183,6 +196,7 @@ const COMPONENTS = {
         { id: 'stake', signal: true, text: 'Picchetto limite di manovra', info: 'Limite della stazione entro cui si possono svolgere le manovre.', tags: signalTags('shunting', 'IT:PLIM', 'sign'), fields: ['km'] },
         { id: 'start-high', signal: true, text: 'Indicatore alto di partenza', info: 'Due luci bianche verticali, accese quando il segnale di partenza è a via libera.', tags: signalTags('departure', 'IT:PAR', 'light'), fields: ['ref', 'km', 'routes', 'avv'] },
         { id: 'start-low', signal: true, text: 'Indicatore basso di partenza', info: 'Come quello alto, ma a terra. Il wiki italiano non distingue i due con un tag.', tags: signalTags('departure', 'IT:PAR', 'light'), fields: ['ref', 'km', 'routes', 'avv'] },
+        { id: 'hump', text: 'Segnale per sella di lancio', none: 'Per questo segnale non c\'è un tag documentato in Italia. La sella si indica con railway:yard:hump=yes sullo scalo.' },
         { id: 'pl', signal: true, text: 'Protezione propria PL', info: 'L\'albero di Natale: protegge passaggi a livello automatici sulle linee a semplice binario.', tags: signalTags('crossing', 'IT:CT', 'light'), fields: ['ref', 'km', 'crossings'] },
         { id: 'pl-distant', signal: true, text: 'Avviso di protezione propria PL', info: 'Sta a distanza di frenatura dal segnale di protezione. Sul piano ha la stessa figura.', tags: signalTags('crossing_distant', 'IT:D_CT', 'light'), fields: ['ref', 'km', 'crossings'] }
     ],
@@ -197,6 +211,22 @@ const COMPONENTS = {
         { id: 'turntable', where: "Sull'area circolare", text: 'Piattaforma girevole', tags: [['railway', 'turntable']], fields: ['ref'] },
         { id: 'gauge', where: 'Su un nodo del binario', text: 'Sagoma limite', tags: [['railway', 'loading_gauge']], fields: [] },
         { id: 'scale', where: 'Su un nodo del binario, al centro della pesa', text: 'Pesa o stadera a ponte', info: 'La portata scritta sul piano non ha un tag documentato.', tags: [['railway', 'track_scale']], fields: [] },
+        { id: 'platform', where: "Sull'area o sulla linea del marciapiede", text: 'Marciapiede', tags: [['railway', 'platform'], ['public_transport', 'platform']], fields: ['ref'] },
+        { id: 'one-way', where: 'Sulla way del binario, disegnata nel verso della freccia', text: 'Marcia in un solo senso', info: 'La freccia del piano indica il verso della marcia.', tags: [['railway', 'rail'], ['railway:preferred_direction', 'forward']], fields: ['usage', 'track'] },
+        { id: 'two-way', where: 'Sulla way del binario', text: 'Marcia nei due sensi', info: 'Questi tag valgono per la linea a semplice binario. Su un binario di una linea a più binari usa railway:bidirectional=regular.', tags: [['railway', 'rail'], ['railway:preferred_direction', 'both']], fields: ['usage', 'track'] },
+        { id: 'joint-one', where: 'Su un nodo del binario', text: 'Giunto isolante su una rotaia', tags: [['railway', 'vacancy_detection'], ['railway:vacancy_detection', 'insulated_rail_joint']], fields: ['ref'] },
+        { id: 'joint-two', where: 'Su un nodo del binario', text: 'Giunto isolante su due rotaie', tags: [['railway', 'vacancy_detection'], ['railway:vacancy_detection', 'insulated_rail_joint']], fields: ['ref'] },
+        { id: 'derail-one', where: 'Su un nodo del binario', text: 'Scarpa fermacarri, una rotaia', tags: [['railway', 'derail'], ['railway:derail', 'wedge']], fields: ['ref'] },
+        { id: 'derail-two', where: 'Su un nodo del binario', text: 'Scarpa fermacarri, due rotaie', tags: [['railway', 'derail'], ['railway:derail', 'wedge']], fields: ['ref'] },
+        { id: 'bar', text: 'Sbarra fermacarri', none: 'Per la sbarra fermacarri non c\'è un tag documentato.' },
+        { id: 'phone', where: 'Su un nodo accanto al binario', text: 'Posto telefonico', tags: [['railway', 'phone']], fields: ['ref'] },
+        { id: 'phone-booth', where: 'Su un nodo accanto al binario', text: 'Posto telefonico in garitta', tags: [['railway', 'phone']], fields: ['ref'] },
+        { id: 'lc-local', where: 'Sul nodo tra binario e strada', text: 'PL manovrato sul posto', tags: [...LEVEL_CROSSING, ['crossing:activation', 'local']], fields: ['ref'] },
+        { id: 'lc-wire', where: 'Sul nodo tra binario e strada', text: 'PL, manovra a filo', tags: LEVEL_CROSSING, fields: ['ref'] },
+        { id: 'lc-wire2', where: 'Sul nodo tra binario e strada', text: 'PL, manovra a doppio filo', tags: LEVEL_CROSSING, fields: ['ref'] },
+        { id: 'lc-electric', where: 'Sul nodo tra binario e strada', text: 'PL, manovra elettrica', tags: LEVEL_CROSSING, fields: ['ref'] },
+        { id: 'lc-lights', where: 'Sul nodo tra binario e strada', text: 'PL elettrico con segnali stradali', tags: [...LEVEL_CROSSING, ['crossing:light', 'yes']], fields: ['ref'] },
+        { id: 'lc-tv', where: 'Sul nodo tra binario e strada', text: 'PL elettrico con televisione', tags: [...LEVEL_CROSSING, ['crossing:supervision', 'camera']], fields: ['ref'] },
         { id: 'gate', where: 'Su un nodo del binario', text: 'Cancello per chiusura raccordi', tags: [['barrier', 'gate']], fields: [] }
     ],
     cartelli: [

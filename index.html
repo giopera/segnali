@@ -10,7 +10,7 @@
 // Tema scelto con il pulsante, condiviso da tutti i siti *.giope.re. Senza cookie vale quello del sistema.
 { const t = /(?:^|; )giope_theme=(light|dark)/.exec(document.cookie); if (t) document.documentElement.dataset.theme = t[1]; }
 </script>
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <header>
@@ -75,7 +75,7 @@
     <fieldset><legend>Freccia, luci ausiliarie e indicatore di direzione</legend><div class="tiles wide" id="extras"></div></fieldset>
     <label id="routes-label" class="field" hidden>Numeri mostrati dall'indicatore di direzione<input id="routes" type="text" placeholder="1;2;3"></label>
     <fieldset><legend>Velocità</legend><p class="hint">Il triangolo è disegnato sul piano. Il rappel di solito si riconosce sul posto o da una foto.</p><div class="tiles wide" id="speed"></div></fieldset>
-    <fieldset><legend>Lettere</legend><p class="hint">Il piano non distingue le lettere lampeggianti, tranne L (lampeggiante) e Lf (fissa).</p><div class="tiles wide" id="letters"></div></fieldset>
+    <fieldset><legend>Lettere</legend><p class="hint">Sul piano le sigle luminose stanno accanto a un solo riquadro barrato. Il piano non distingue quelle lampeggianti, tranne L (lampeggiante) e Lf (fissa).</p><div class="tiles wide" id="letters"></div></fieldset>
   </section>
 </div>
 
@@ -95,7 +95,7 @@
   </section>
   <section>
     <h2>Figure sul deviatoio</h2>
-    <p class="hint">Servono a ricomporre il disegno. Per queste figure non c'è ancora un tag documentato.</p>
+    <p class="hint">Servono a ricomporre il disegno. Solo la manovra elettrica ha un tag documentato.</p>
     <div class="tiles wide" id="switch-parts"></div>
   </section>
 </div>
@@ -132,7 +132,7 @@
 <aside id="result" aria-label="Risultato">
   <div class="figures">
     <figure><div id="plan"></div><figcaption id="plan-caption">Sul piano</figcaption></figure>
-    <figure data-signals><div id="field"></div><figcaption>Sul terreno</figcaption></figure>
+    <figure id="field-figure"><div id="field"></div><figcaption>Sul terreno</figcaption></figure>
   </div>
   <div id="warnings" role="status"></div>
   <div data-signals>
@@ -153,12 +153,12 @@
 </main>
 <footer>
   <p>Sui piani schematici G è il giallo e V il verde. In OSM Y è il giallo e G il verde. Le parentesi indicano le luci lampeggianti: <code>(Y-G)</code> insieme, <code>(Y)-(G)</code> alternate.</p>
-  <p>Fonti: <a href="https://www.segnalifs.it/sfi/it/ac/N_schematici.htm">I piani schematici</a> su segnalifs.it e <a href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Signals_in_Italy">Signals in Italy</a>, <a href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Signs_in_Italy">Signs in Italy</a> e <a href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Tagging">OpenRailwayMap/Tagging</a> sul wiki di OpenStreetMap. Le icone di <a href="https://github.com/hiddewie/OpenRailwayMap-vector">OpenRailwayMap-vector</a> sono il riferimento per i cartelli. Codice su <a href="https://github.com/giopera/segnali">GitHub</a>.</p>
+  <p>Fonti: <a href="https://www.segnalifs.it/sfi/it/ac/N_schematici.htm">I piani schematici</a> su segnalifs.it e <a href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Signals_in_Italy">Signals in Italy</a>, <a href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Signs_in_Italy">Signs in Italy</a> e <a href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Tagging">OpenRailwayMap/Tagging</a> sul wiki di OpenStreetMap. Le icone di <a href="https://github.com/hiddewie/OpenRailwayMap-vector">OpenRailwayMap-vector</a> sono il riferimento per i cartelli. Figure dei piani: Istruzione per il Servizio dei Deviatori (ISD) di RFI, allegato 4. Codice su <a href="https://github.com/giopera/segnali">GitHub</a>.</p>
 </footer>
-<script src="data.js?v=5"></script>
-<script src="figures.js?v=5"></script>
-<script src="logic.js?v=5"></script>
-<script src="script.js?v=5"></script>
+<script src="data.js?v=6"></script>
+<script src="figures.js?v=6"></script>
+<script src="logic.js?v=6"></script>
+<script src="script.js?v=6"></script>
 <script>
 {
   const root = document.documentElement, btn = document.getElementById("theme");

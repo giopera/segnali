@@ -3,7 +3,7 @@
 [segnali.giope.re](https://segnali.giope.re) turns the drawings of Italian signals, switches and other railway
 components, as found on the *piani schematici*, into OpenStreetMap tags. The page is in Italian, static, and has no build step: open `index.html`.
 
-- Figures and their meaning: [I piani schematici](https://www.segnalifs.it/sfi/it/ac/N_schematici.htm)
+- Figures and their meaning: annex 4 of the RFI *Istruzione per il Servizio dei Deviatori* (pages 241-267) and [I piani schematici](https://www.segnalifs.it/sfi/it/ac/N_schematici.htm)
 - Tags: [Signals in Italy](https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Signals_in_Italy),
   [Signs in Italy](https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Signs_in_Italy) and
   [OpenRailwayMap/Tagging](https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Tagging)

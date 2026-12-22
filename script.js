@@ -66,7 +66,7 @@ function renderExtras() {
     for (const group of ['extras', 'letters']) {
         $(group).replaceChildren(...EXTRAS.filter(e => e.group === group).map(e => tile({
             type: 'checkbox', name: 'extras', value: e.id, checked: state.extras.includes(e.id), text: e.text,
-            art: svg('-21 -18 42 36', e.blink ? fieldExtra(e.id) : planExtra(e.id))
+            art: svg('-28 -18 56 36', e.blink ? fieldExtra(e.id) : planExtra(e.id))
         })));
     }
     $('speed').replaceChildren(...SPEEDS.map(s => tile({
@@ -81,7 +81,7 @@ function renderPlates() {
     for (const [id, name] of Object.entries(PLATE_ROLES)) {
         $(`plates-${id}`).replaceChildren(...PLATES.map(p => tile({
             type: 'radio', name: 'plate', value: `${id}:${p}`, checked: chosen === `${id}:${p}`, text: p,
-            art: svg('-42 -14 84 28', rolePlate(id, p)), label: `${name}: ${plateText(p)}`
+            art: svg('-20 -18 40 36', rolePlate(id, p)), label: `${name}: ${p}`
         })));
     }
     $('plate-none').checked = !state.position;
@@ -171,8 +171,10 @@ function componentResult(tab) {
     const values = Object.fromEntries([...$(`${tab}-fields`).querySelectorAll('[name]')].map(el => [el.name, el.type === 'checkbox' ? el.checked : el.value]));
     const { tags, notes } = buildComponentTags(component, values);
     $(`${tab}-info`).textContent = component.info || '';
+    const field = FIELD_ART[component.id], clean = { ...values, ...cleanValues(component, values) };
+    $('field').innerHTML = field ? svg('0 0 100 114', field(clean), `${component.text}, sul terreno`) : '';
     return {
-        tags, warnings: notes, plan: svg('0 0 100 80', componentArt(component.id, { ...values, ...cleanValues(component, values) }), component.text),
+        tags, warnings: notes, plan: svg('0 0 100 80', componentArt(component.id, clean), component.text),
         where: component.where ? `${component.where}.` : component.signal ? 'Su un nodo del binario, dove si trova il segnale.' : ''
     };
 }
@@ -181,6 +183,7 @@ function update() {
     const signals = state.tab === 'segnali';
     const { tags, plan, warnings, where } = signals ? signalResult() : state.tab === 'deviatoi' ? switchResult() : componentResult(state.tab);
     document.querySelectorAll('[data-signals]').forEach(el => { el.hidden = !signals; });
+    $('field-figure').hidden = !(signals || FIELD_ART[state.component[state.tab]]);
     $('result').dataset.tab = state.tab;
     $('plan-caption').textContent = state.tab === 'cartelli' ? 'Sul terreno' : 'Sul piano';
     $('plan').innerHTML = plan;

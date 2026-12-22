@@ -73,7 +73,7 @@ aside{padding:20px;border-radius:12px;background:var(--panel)}
 figure{flex:1;margin:0}
 figcaption{margin-top:4px;font-size:13px;text-align:center;color:var(--soft)}
 #plan,#field{display:grid;place-items:center;height:220px;padding:10px;border:1px solid var(--line);border-radius:8px}
-[data-tab=segnali] #plan,#field{height:380px}
+[data-tab=segnali] #plan,[data-tab=segnali] #field{height:380px}
 [data-tab=manovra] #plan svg,[data-tab=impianti] #plan svg{max-width:180px}
 [data-tab=cartelli] #plan{background:linear-gradient(#a9c4d6,#dfe7e6)}
 #cartelli-tiles .figure{background:#dfe7e6}
