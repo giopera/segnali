@@ -10,7 +10,7 @@
 // Tema scelto con il pulsante, condiviso da tutti i siti *.giope.re. Senza cookie vale quello del sistema.
 { const t = /(?:^|; )giope_theme=(light|dark)/.exec(document.cookie); if (t) document.documentElement.dataset.theme = t[1]; }
 </script>
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <header>
@@ -25,6 +25,7 @@
   <button type="button" role="tab" data-tab="impianti" aria-controls="panel-impianti">Binari e impianti</button>
   <button type="button" role="tab" data-tab="cartelli" aria-controls="panel-cartelli">Cartelli</button>
   <button type="button" role="tab" data-tab="trazione" aria-controls="panel-trazione">ETCS e trazione</button>
+  <button type="button" role="tab" data-tab="guida" aria-controls="panel-guida">Guida agli aspetti</button>
 </div>
 <main>
 <form id="form" autocomplete="off">
@@ -143,6 +144,97 @@
     <div class="fields" id="trazione-fields"></div>
   </section>
 </div>
+
+<div id="panel-guida" role="tabpanel" aria-label="Guida agli aspetti" hidden>
+  <section>
+    <h2>Dedurre gli aspetti dai binari</h2>
+    <p>Senza piano schematico né foto si può comunque fare una buona ipotesi, guardando i binari già mappati. Un segnale dice due cose:</p>
+    <ul>
+      <li><b>Che strada prende il treno subito dopo.</b> Se va dritto, la prima luce è gialla o verde. Se passa su uno scambio in deviata, la prima luce resta rossa e le altre si accendono sotto.</li>
+      <li><b>Che cosa mostra il segnale successivo.</b> Giallo se è rosso, verde se è libero, giallo e verde insieme se è libero in deviata.</li>
+    </ul>
+    <p>Rispondi alle domande: la stima si aggiorna da sola.</p>
+    <p class="examples">Esempi: <span id="guide-examples"></span></p>
+  </section>
+
+  <section>
+    <h2>1. Che segnale è?</h2>
+    <p class="hint">Guarda dove si trova rispetto agli scambi. In OSM può essere già scritto in <code>railway:signal:main:function</code>.</p>
+    <div class="checks column" id="guide-kind"></div>
+  </section>
+
+  <section id="guide-go-step">
+    <h2>2. Dove può andare il treno subito dopo?</h2>
+    <p class="hint">Segui i binari fino al segnale successivo. Contano solo gli scambi che il treno prende dalla punta, cioè dove può scegliere tra due binari. Quelli dove due binari si uniscono non aggiungono aspetti.</p>
+    <div class="checks" id="guide-go"></div>
+    <details>
+      <summary>Come trovare la velocità dello scambio</summary>
+      <ul>
+        <li>Cerca <code>railway:maxspeed:diverging</code> sul nodo dello scambio. In Italia c'è di rado.</li>
+        <li>Altrimenti misura lo scambio sulla foto aerea: circa 25-30 m sono 30 km/h, 38-39 m sono 60 km/h, 74 m sono 100 km/h.</li>
+        <li>Se è mappato il raggio (<code>railway:radius</code>): 170 o 250 m sono 30 km/h, 400 m sono 60 km/h, 1200 m sono 100 km/h.</li>
+        <li>Se non trovi niente, parti da 30 km/h: è il limite che vale quando non ne è indicato un altro.</li>
+      </ul>
+    </details>
+  </section>
+
+  <section id="guide-distance-step">
+    <h2>3. Quanto è lontano il segnale successivo?</h2>
+    <p class="hint">Misura lungo il binario fino al prossimo segnale di 1ª categoria nello stesso verso. Se è entro circa 2000 m, questo segnale fa anche da avviso e può essere giallo. Se è più lontano, prima del successivo c'è un avviso a sé.</p>
+    <label class="field">Distanza<select id="guide-distance"><option value="normal">Da 600 a 2000 m circa</option><option value="far">Oltre 2000 m, o con un avviso a sé in mezzo</option><option value="veryshort">Meno di 600 m (900 m con il blocco automatico a correnti codificate)</option></select></label>
+  </section>
+
+  <div id="guide-next-step">
+  <section>
+    <h2>4. Dove può andare il treno dopo il successivo?</h2>
+    <p class="hint">Ripeti il passo 2 dal segnale successivo. Se il successivo è una protezione, guarda gli scambi di ingresso; se è una partenza, quelli di uscita. Se è un segnale di blocco, il treno va solo dritto.</p>
+    <div class="checks" id="guide-next"></div>
+  </section>
+
+  <section>
+    <h2>5. Ci sono casi particolari?</h2>
+    <p class="hint">Un binario è tronco se finisce su un paraurti, in OSM <code>railway=buffer_stop</code>.</p>
+    <div class="checks"><label><input type="checkbox" id="guide-close"> Dopo il successivo, il segnale seguente è a meno di 1200 m</label></div>
+    <label class="field" id="guide-stub-label">Binario tronco, corto o in parte occupato<select id="guide-stub"><option value="">Nessuno</option><option value="straight">Quello dritto</option><option value="diverging">Uno in deviata</option><option value="both">Tutti e due</option></select></label>
+  </section>
+  </div>
+
+  <section>
+    <h2>6. Quante luci ha?</h2>
+    <p class="hint">Se hai anche solo una foto da lontano, conta le luci: esclude gli aspetti impossibili. Il rosso con giallo e verde ne richiede tre.</p>
+    <label class="field">Luci<select id="guide-lights"><option value="">Non lo so</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+    <button type="button" class="jump">Mostra la stima</button>
+  </section>
+
+  <section>
+    <h2>Tutta la regola in una tabella</h2>
+    <p class="hint">Le lettere in grassetto sono quelle dei piani (G giallo, V verde), le altre quelle di OSM. Una x o le parentesi indicano una luce lampeggiante.</p>
+    <table><thead><tr><th scope="col">Che cosa succede dopo</th><th scope="col">Se va dritto</th><th scope="col">Se va in deviata</th></tr></thead><tbody id="guide-table"></tbody></table>
+  </section>
+
+  <section>
+    <h2>Quanto fidarsi</h2>
+    <p>Abbiamo confrontato queste regole con circa 390 segnali italiani che in OSM hanno già gli stati (dicembre 2026, quasi due su tre in Veneto). Anche quegli stati possono contenere errori.</p>
+    <ul>
+      <li><b>Molto affidabile:</b> il giallo dipende dalla distanza. C'è su quasi tutti i segnali con il successivo entro 2000 m, e su pochissimi di quelli con il successivo più lontano.</li>
+      <li><b>Affidabile:</b> sulle protezioni il rosso resta acceso sopra le altre luci quando c'è una deviata.</li>
+      <li><b>Abbastanza affidabile:</b> il giallo lampeggiante c'è quasi sempre se tra il successivo e il seguente ci sono meno di 1200 m, di rado negli altri casi. È però un aspetto che viene tolto poco a poco.</li>
+      <li><b>Incerto:</b> le partenze. Quando si può uscire in deviata, circa quattro su dieci hanno il rosso sopra le altre luci. Le altre mostrano il solo verde, e sugli scambi di uscita vale il limite di 30 km/h.</li>
+      <li><b>Incerto:</b> il giallo/giallo e il rosso/giallo/giallo. Dai binari non si vede se un binario è troppo corto o se vi si ricevono treni quando è in parte occupato.</li>
+    </ul>
+    <p>Se il binario dritto e quello in deviata portano a segnali diversi, fai due stime e unisci gli aspetti.</p>
+  </section>
+
+  <section>
+    <h2>Fonti della guida</h2>
+    <ul>
+      <li>segnalifs.it: <a href="https://www.segnalifs.it/sfi/it/sa/2016_sa_immagini_1ctg.htm">aspetti dei segnali di 1ª categoria</a> e <a href="https://www.segnalifs.it/sfi/it/sa/2016_sa_immagini_avviso.htm">dei segnali di avviso</a></li>
+      <li><a href="https://ferroviedelgargano.com/wp-content/uploads/2025/05/RS%20FDG%20ed%20ott%202022.pdf">Regolamento sui Segnali</a>, edizione delle Ferrovie del Gargano, articoli 41 e 43</li>
+      <li><a href="https://it.wikipedia.org/wiki/Segnalamento_ferroviario_in_Italia">Segnalamento ferroviario in Italia</a> su Wikipedia, per le distanze tra avviso e segnale</li>
+      <li><a href="https://www.cifi.it/UplDocumenti/Venezia05062020/3_APPARECCHI%20DEL%20BINARIO.pdf">Apparecchi del binario</a>, CIFI, per lunghezza, raggio e velocità degli scambi</li>
+    </ul>
+  </section>
+</div>
 </form>
 
 <aside id="result" aria-label="Risultato">
@@ -157,6 +249,7 @@
     <h3>Stati</h3>
     <output id="states"></output>
     <button type="button" data-copy="states">Copia gli stati</button>
+    <ul id="guide-checks" class="hint after" hidden></ul>
   </div>
   <div id="tags-box">
     <h3>Tag</h3>
@@ -171,11 +264,11 @@
   <p>Sui piani schematici G è il giallo e V il verde. In OSM Y è il giallo e G il verde. Le parentesi indicano le luci lampeggianti: <code>(Y-G)</code> insieme, <code>(Y)-(G)</code> alternate.</p>
   <p>Fonti: <a href="https://www.segnalifs.it/sfi/it/ac/N_schematici.htm">I piani schematici</a> su segnalifs.it e <a href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Signals_in_Italy">Signals in Italy</a>, <a href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Signs_in_Italy">Signs in Italy</a> e <a href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Tagging">OpenRailwayMap/Tagging</a> sul wiki di OpenStreetMap. Le icone di <a href="https://github.com/hiddewie/OpenRailwayMap-vector">OpenRailwayMap-vector</a> sono un riferimento per i cartelli, insieme alle figure del Regolamento sui Segnali. Figure dei piani: Istruzione per il Servizio dei Deviatori (ISD) di RFI, allegato 4. Codice su <a href="https://github.com/giopera/segnali">GitHub</a>.</p>
 </footer>
-<script src="data.js?v=8"></script>
-<script src="figures.js?v=8"></script>
-<script src="signs.js?v=8"></script>
-<script src="logic.js?v=8"></script>
-<script src="script.js?v=8"></script>
+<script src="data.js?v=9"></script>
+<script src="figures.js?v=9"></script>
+<script src="signs.js?v=9"></script>
+<script src="logic.js?v=9"></script>
+<script src="script.js?v=9"></script>
 <script>
 {
   const root = document.documentElement, btn = document.getElementById("theme");

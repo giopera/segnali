@@ -107,6 +107,35 @@ const EXAMPLES = [
     { text: '3 luci, 15 aspetti', lamps: ['r-g-v', 'sp-g-v', 'sp-g-v'], above: ['dot', 'lambda', 'x', 'line', 'z', 'arrow'], below: ['dot', 'lambda', 'x', 'v', 'line', 'z', 'arrow'] }
 ];
 
+// ---- Guida: dai binari agli aspetti ----
+
+// L'aspetto che annuncia una deviata del segnale successivo, per velocità.
+const NOTICE = { 30: 'Y-G', 60: '(Y-G)', 100: '(Y)-(G)' };
+// Che cosa trova il treno al segnale successivo, e che cosa mostra questo segnale: andando dritto o in deviata.
+const GUIDE_ROWS = [
+    { when: 'Il successivo è rosso', codes: ['Y', 'R-Y'] },
+    { when: 'Il successivo è libero, dritto', codes: ['G', 'R-G'] },
+    { when: 'Il successivo è libero in deviata a 30 km/h', codes: ['Y-G', 'R-Y-G'] },
+    { when: 'Il successivo è libero in deviata a 60 km/h', codes: ['(Y-G)', 'R-(Y-G)'] },
+    { when: 'Il successivo è libero in deviata a 100 km/h', codes: ['(Y)-(G)', 'R-(Y)-(G)'] },
+    { when: 'Il successivo è libero, ma quello dopo ancora è vicino e rosso, o in deviata', codes: ['(Y)', 'R-(Y)'] },
+    { when: 'Il successivo è rosso e vicinissimo, oppure il binario è tronco, corto o in parte occupato', codes: ['Y-Y', 'R-Y-Y'] }
+];
+const GUIDE_KINDS = [
+    { id: 'entry', text: 'Protezione: prima degli scambi di ingresso di una stazione', role: 'entry' },
+    { id: 'exit', text: 'Partenza: alla fine dei binari di stazione', role: 'exit' },
+    { id: 'block', text: 'Blocco: in piena linea, senza scambi', role: 'block' },
+    { id: 'distant', text: 'Avviso: palo a strisce bianche e nere, non è mai rosso' }
+];
+// go: dove si può andare dopo questo segnale; next: dopo il successivo. 0 vuol dire dritto.
+const GUIDE_EXAMPLES = [
+    { text: 'Avviso prima di una stazione', kind: 'distant', go: ['0'], next: ['0', '60'], distance: 'normal' },
+    { text: 'Protezione con precedenza a 60', kind: 'entry', go: ['0', '60'], next: ['0'], distance: 'normal' },
+    { text: 'Partenza, segnale successivo lontano', kind: 'exit', go: ['0'], next: ['0'], distance: 'far' },
+    { text: 'Blocco automatico in linea', kind: 'block', go: ['0'], next: ['0'], distance: 'normal' },
+    { text: 'Stazione di testa', kind: 'entry', go: ['0', '30'], next: [], distance: 'normal', stub: 'both' }
+];
+
 // ---- Deviatoi ----
 
 const SWITCHES = [
@@ -400,4 +429,4 @@ const COMPONENTS = {
     ]
 };
 
-if (typeof module !== 'undefined') module.exports = { LAMPS, ASPECTS, SYMBOLS, CATEGORIES, EXTRAS, SPEEDS, PLATES, PLATE_ROLES, EXAMPLES, SWITCHES, SWITCH_PARTS, FIELDS, COMPONENTS };
+if (typeof module !== 'undefined') module.exports = { LAMPS, ASPECTS, SYMBOLS, CATEGORIES, EXTRAS, SPEEDS, PLATES, PLATE_ROLES, EXAMPLES, SWITCHES, SWITCH_PARTS, FIELDS, COMPONENTS, NOTICE, GUIDE_ROWS, GUIDE_KINDS, GUIDE_EXAMPLES };

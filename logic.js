@@ -173,4 +173,47 @@ function buildComponentTags(component, values) {
     return { tags, notes: [...(component.notes ? component.notes(clean) : []), ...notes] };
 }
 
-if (typeof module !== 'undefined') module.exports = { lampsFor, generateStates, suggestCategory, checkCategory, buildTags, buildSwitchTags, buildComponentTags };
+// ---- Guida: dai binari agli aspetti ----
+
+// Una stima: sure è falso per gli aspetti che dai binari non si possono confermare.
+// Il rosso sopra le altre luci vuol dire deviata; il resto dell'aspetto annuncia il segnale successivo.
+function guessAspects({ kind, go, next, distance, close, stub, lights }) {
+    const distant = kind === 'distant', codes = new Map(), warnings = [];
+    const add = (code, sure = true) => { if (!codes.get(code)) codes.set(code, sure); };
+    const warns = distant || distance !== 'far';
+    if (!distant) add('R');
+    const ways = distant ? [['', 'straight']] : [...(go.includes('0') ? [['', 'straight']] : []), ...(go.some(v => v !== '0') ? [['R-', 'diverging']] : [])];
+    for (const [red, way] of ways) {
+        // In partenza la deviata spesso non è confermata dal rosso sopra: vale il limite di 30 km/h sugli scambi di uscita.
+        const sure = !(red && kind === 'exit');
+        if (!warns) { add(`${red}G`, sure); continue; }
+        if (distance === 'veryshort' && !distant) add(`${red}Y-Y`, false); else add(`${red}Y`, sure);
+        if (!distant && (stub === way || stub === 'both')) add(`${red}Y-Y`, false);
+        if (next.includes('0')) {
+            add(`${red}G`, sure);
+            if (close) add(`${red}(Y)`, false);
+        }
+        for (const v of next) if (v !== '0') add(red + NOTICE[v], sure);
+    }
+    // Sulle protezioni il binario tronco si annuncia di solito con il rosso/giallo/giallo, anche andando dritto.
+    if (warns && kind === 'entry' && (stub === 'straight' || stub === 'both')) add('R-Y-Y', false);
+    let aspects = ASPECTS.filter(a => codes.has(a.code)).map(a => ({ ...a, sure: codes.get(a.code) }));
+    if (lights) {
+        const out = aspects.filter(a => a.lights.length > lights);
+        if (out.length) warnings.push(`Con ${lights === 1 ? 'una luce sola' : `${lights} luci`} questi aspetti non sono possibili, quindi sono stati tolti: ${out.map(a => a.plan).join(', ')}. Ricontrolla le risposte.`);
+        aspects = aspects.filter(a => a.lights.length <= lights);
+    }
+    // Il segnale precedente annuncia questo: il giallo per il rosso, e una sigla per ogni velocità.
+    const before = distant ? [] : ASPECTS.filter(a => a.code === 'Y' || a.code === 'G' && go.includes('0') || go.some(v => NOTICE[v] === a.code));
+    return { aspects, before, warnings, states: aspects.map(a => a.code).join(';') };
+}
+
+function buildGuessTags(o, { aspects, states }) {
+    const category = o.kind === 'distant' ? 'distant' : suggestCategory(aspects), role = GUIDE_KINDS.find(k => k.id === o.kind).role;
+    const tags = [['railway', 'signal'], [`railway:signal:${category}:states`, states]];
+    if (role) tags.push([`railway:signal:${category}:function`, role]);
+    tags.push(['fixme', 'Aspetti dedotti dai binari, da verificare']);
+    return tags;
+}
+
+if (typeof module !== 'undefined') module.exports = { guessAspects, buildGuessTags, lampsFor, generateStates, suggestCategory, checkCategory, buildTags, buildSwitchTags, buildComponentTags };

@@ -1,7 +1,7 @@
 const $ = id => document.getElementById(id);
 const state = {
     tab: 'segnali', count: 1, lamps: ['r-g-v', 'sp-g-v', 'sp-g-v'], above: [], below: [], extras: [], speed: '', category: '', shown: '',
-    parts: [], switchType: 'simple', component: { manovra: 'low-light', impianti: 'track', cartelli: 'speed', trazione: 'etcs-stop' }, position: ''
+    guide: GUIDE_EXAMPLES[1], parts: [], switchType: 'simple', component: { manovra: 'low-light', impianti: 'track', cartelli: 'speed', trazione: 'etcs-stop' }, position: ''
 };
 
 // ---- Scelte ----
@@ -197,15 +197,65 @@ function componentResult(tab) {
     };
 }
 
+// ---- Guida ----
+
+const guideSpeeds = [['0', 'Dritto'], ['30', 'In deviata a 30 km/h'], ['60', 'In deviata a 60 km/h'], ['100', 'In deviata a 100 km/h']];
+const aspectIcon = a => smallSignal({ ...a, at: a.lights.map((_, i) => i) }, { count: a.lights.length, side: 'left' });
+
+function renderGuide() {
+    const g = state.guide;
+    $('guide-kind').innerHTML = GUIDE_KINDS.map(k => `<label><input type="radio" name="guide-kind" value="${k.id}" ${k.id === g.kind ? 'checked' : ''}> ${k.text}</label>`).join('');
+    for (const key of ['go', 'next']) {
+        $(`guide-${key}`).innerHTML = guideSpeeds.map(([v, t]) => `<label><input type="checkbox" name="guide-${key}" value="${v}" ${g[key].includes(v) ? 'checked' : ''}> ${t}</label>`).join('');
+    }
+    $('guide-distance').value = g.distance;
+    $('guide-close').checked = !!g.close;
+    $('guide-stub').value = g.stub || '';
+    $('guide-lights').value = g.lights || '';
+    $('guide-table').innerHTML = GUIDE_ROWS.map(r => `<tr><th scope="row">${r.when}</th>${r.codes.map(code => {
+        const a = ASPECTS.find(x => x.code === code);
+        return `<td>${aspectIcon(a)}<b>${a.plan}</b> <code>${code}</code></td>`;
+    }).join('')}</tr>`).join('');
+}
+
+function guideResult() {
+    const checked = name => [...document.querySelectorAll(`[name=${name}]:checked`)].map(el => el.value);
+    const o = {
+        kind: checked('guide-kind')[0], go: checked('guide-go'), next: checked('guide-next'), distance: $('guide-distance').value,
+        close: $('guide-close').checked, stub: $('guide-stub').value, lights: Number($('guide-lights').value)
+    };
+    const distant = o.kind === 'distant';
+    // Le risposte dei passi nascosti non contano.
+    if (distant) Object.assign(o, { distance: 'normal', stub: '' });
+    if (o.distance === 'far') Object.assign(o, { next: [], close: false, stub: '' });
+    $('guide-go-step').hidden = $('guide-distance-step').hidden = $('guide-stub-label').hidden = distant;
+    $('guide-next-step').hidden = !distant && o.distance === 'far';
+    const guess = guessAspects(o), most = Math.max(...guess.aspects.map(a => a.lights.length));
+    const warnings = [...guess.warnings];
+    if (!distant && !o.go.length) warnings.push('Scegli almeno una direzione al passo 2: per ora resta solo il rosso.');
+    $('aspects').innerHTML = guess.aspects.map(a => `<li><div>${aspectIcon(a)}<span><b>${a.plan}</b> <code>${a.code}</code>${a.sure ? '' : ' <em>da verificare</em>'}<small>${a.text}</small></span></div></li>`).join('');
+    $('states').textContent = guess.states;
+    $('guide-checks').hidden = false;
+    $('guide-checks').replaceChildren(...[
+        most > 1 && `Luci: per questi aspetti ne servono almeno ${most}. Se in una foto ne vedi di meno, indicalo al passo 6.`,
+        guess.before.length && `Segnale precedente: deve poter annunciare questo, quindi mostrare ${guess.before.map(a => a.plan).join(', ')}.`
+    ].filter(Boolean).map(t => Object.assign(document.createElement('li'), { textContent: t })));
+    return {
+        tags: buildGuessTags(o, guess), warnings, plan: svg('0 26 320 108', drawGuide(o), 'La situazione scelta'),
+        where: 'È una stima: togli il fixme solo dopo aver visto il segnale, una foto o il piano. Gli altri tag si completano nella scheda Segnali luminosi.'
+    };
+}
+
 function update() {
     const signals = state.tab === 'segnali';
-    const { tags, plan, warnings, where } = signals ? signalResult() : state.tab === 'deviatoi' ? switchResult() : componentResult(state.tab);
-    document.querySelectorAll('[data-signals]').forEach(el => { el.hidden = !signals; });
+    const { tags, plan, warnings, where } = signals ? signalResult() : state.tab === 'guida' ? guideResult() : state.tab === 'deviatoi' ? switchResult() : componentResult(state.tab);
+    document.querySelectorAll('[data-signals]').forEach(el => { el.hidden = !signals && state.tab !== 'guida'; });
+    if (state.tab !== 'guida') $('guide-checks').hidden = true;
     $('field-figure').hidden = !(signals || FIELD_ART[state.component[state.tab]]);
     const signs = ['cartelli', 'trazione'].includes(state.tab);
     $('result').dataset.tab = state.tab;
     $('result').classList.toggle('signs', signs);
-    $('plan-caption').textContent = signs ? 'Sul terreno' : 'Sul piano';
+    $('plan-caption').textContent = state.tab === 'guida' ? 'La situazione scelta' : signs ? 'Sul terreno' : 'Sul piano';
     $('plan').innerHTML = plan;
     $('tags').textContent = tags.map(([k, v]) => `${k}=${v}`).join('\n');
     $('tags-box').hidden = !tags.length;
@@ -225,6 +275,7 @@ function renderAll() {
     renderPlates();
     renderSwitch();
     Object.keys(COMPONENTS).forEach(renderComponents);
+    renderGuide();
     update();
 }
 
@@ -260,6 +311,12 @@ $('examples').append(...EXAMPLES.map(example => {
         state.below = [...example.below];
         renderAll();
     });
+    return button;
+}));
+
+$('guide-examples').append(...GUIDE_EXAMPLES.map(example => {
+    const button = Object.assign(document.createElement('button'), { type: 'button', textContent: example.text });
+    button.addEventListener('click', () => { state.guide = example; renderGuide(); update(); });
     return button;
 }));
 

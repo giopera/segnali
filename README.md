@@ -26,9 +26,15 @@ Letters differ between the two worlds: on the plans `G` is yellow and `V` is gre
 | Yellow and green blinking together | `Gx/Vx` | `(Y-G)` |
 | Yellow and green blinking in turn | `Gx./Vx.` | `(Y)-(G)` |
 
+## The guide
+
+`#guida` explains how to guess the aspects of a signal from the tracks already mapped, and `guessAspects` in `logic.js`
+does it from the answers: where the train can go after this signal, how far the next signal is, and where the train can
+go after that one. The result is an estimate, so the tags carry a `fixme`.
+
 ## Tabs
 
-Each tab has its own address: `#segnali`, `#deviatoi`, `#manovra`, `#impianti`, `#cartelli`, `#trazione`. A figure with no documented tag can be
+Each tab has its own address: `#segnali`, `#deviatoi`, `#manovra`, `#impianti`, `#cartelli`, `#trazione`, `#guida`. A figure with no documented tag can be
 added to the drawing, but the page says so and writes nothing for it. To add a simple component, add an entry to
 `COMPONENTS` in `data.js` and its drawing to `COMPONENT_ART` in `figures.js`, or in `signs.js` for a sign; a
 drawing can be a function of the field values. The signs are our own drawings, after the figures of the *Regolamento sui Segnali*; the icons of

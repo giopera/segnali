@@ -374,6 +374,27 @@ function drawSwitch({ type, side, normal, speed, parts, keys }) {
 
 // ---- Altri componenti, in un riquadro di 100 per 80 ----
 
+// La situazione scelta nella guida, con il treno che va da sinistra a destra.
+function drawGuide({ kind, go, next, distance, close, stub }) {
+    const rail = (d, width = 3) => `<path d="${d}" fill="none" stroke="#000" stroke-width="${width}"/>`;
+    const word = (x, y, s, anchor = 'middle', weight = 400) => `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="11.5" font-weight="${weight}">${s}</text>`;
+    const post = (x, name, bold) => `<path d="M${x} 84V62" stroke="#000" stroke-width="2"/><circle cx="${x}" cy="55" r="7" fill="${bold ? '#1f66c1' : '#fff'}" stroke="#000" stroke-width="2"/>${word(x, 40, name, 'middle', bold ? 700 : 400)}`;
+    const speeds = list => list.filter(v => v !== '0').join(', ');
+    const distant = kind === 'distant', away = !distant && speeds(go), ends = !distant && (stub === 'straight' || stub === 'both'), sideEnds = away && (stub === 'diverging' || stub === 'both');
+    const far = { far: 'oltre 2000 m', normal: '600-2000 m', veryshort: 'molto vicino' }[distance];
+    let out = rail(ends ? 'M6 84H176' : 'M6 84H314');
+    if (ends) out += rail('M170 76H177V92H170');
+    if (away) out += rail(`M52 84 74 112H${sideEnds ? 176 : 196}`) + (sideEnds ? rail('M170 104H177V120H170') : '') + word(120, 128, `deviata a ${away} km/h`);
+    out += post(34, distant ? 'Avviso' : 'Questo', true);
+    if (!ends) {
+        out += post(196, 'Successivo') + word(distance === 'far' ? 82 : 115, 76, distant ? 'distanza di frenatura' : far);
+        if (!distant && distance === 'far') out += post(130, 'Avviso');
+        if (speeds(next)) out += rail('M212 84 234 112H314') + word(270, 128, `a ${speeds(next)} km/h`);
+        if (close) out += post(286, 'Seguente') + word(241, 76, '&lt; 1200 m');
+    }
+    return out;
+}
+
 const line = (d, width = 3) => `<path d="${d}" fill="none" stroke="#000" stroke-width="${width}"/>`;
 const rings = points => points.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#fff" stroke="#000" stroke-width="1.8"/>`).join('');
 const LOW = '<path d="M35 22V58" stroke="#000" stroke-width="3"/>';
