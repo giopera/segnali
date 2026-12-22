@@ -84,23 +84,36 @@ function checkCategory(category, aspects, count) {
     return warnings;
 }
 
-function buildTags(o) {
-    const key = `railway:signal:${o.category}`, tags = [['railway', 'signal']];
-    const add = (k, v) => { if (v) tags.push([k, v]); };
-    const clean = s => (s || '').replace(/\s+/g, ' ').trim();
-    add('railway:signal:direction', o.direction);
-    // left e right si riferiscono al verso della way: se il segnale vale nel verso opposto si scambiano.
+const CLEAN = {
+    text: s => (s || '').replace(/\s+/g, ' ').trim(),
+    list: s => CLEAN.text(s).split(/[\s,;]+/).filter(Boolean).join(';'),
+    number: s => CLEAN.text(s).replace(/\D/g, ''),
+    // 123+456 e 123,456 diventano 123.456
+    km: s => CLEAN.text(s).replace(/^(\d+)\s*[+,]\s*(\d+)$/, '$1.$2')
+};
+
+// left e right si riferiscono al verso della way: se il segnale vale nel verso opposto si scambiano.
+function placeTags({ direction, side, gantry }) {
     const flip = { left: 'right', right: 'left' };
-    add('railway:signal:position', o.gantry ? 'bridge' : o.direction === 'backward' ? flip[o.side] : o.side);
+    return [
+        ['railway:signal:direction', direction],
+        ['railway:signal:position', gantry ? 'bridge' : direction === 'backward' ? flip[side] : side]
+    ];
+}
+
+function buildTags(o) {
+    const key = `railway:signal:${o.category}`, tags = [['railway', 'signal'], ...placeTags(o)];
+    const add = (k, v) => { if (v) tags.push([k, v]); };
     add(key, `IT:${o.count}V`);
     add(`${key}:form`, 'light');
     add(`${key}:states`, o.states);
     add(`${key}:shape`, o.tunnel ? 'no' : o.side === 'left' ? 'round' : 'square');
     if (o.category !== 'distant') {
         add(`${key}:function`, o.role);
-        if (o.role === 'entry' || o.role === 'exit') add(`${key}:function:${o.role}`, clean(o.rolePosition).toUpperCase());
+        if (o.role === 'entry' || o.role === 'exit') add(`${key}:function:${o.role}`, CLEAN.text(o.rolePosition).toUpperCase());
         add(`${key}:arrow`, o.extras.includes('arrow') && 'yes');
-        add(`${key}:substitute_signal`, EXTRAS.filter(e => e.value && o.extras.includes(e.id)).map(e => e.value).join(';'));
+        const substitutes = EXTRAS.filter(e => e.value && o.extras.includes(e.id)).map(e => e.value);
+        add(`${key}:substitute_signal`, [...new Set(substitutes)].join(';'));
         const speed = SPEEDS.find(s => s.id === o.speed);
         if (speed && speed.type) {
             add('railway:signal:speed_limit', speed.type);
@@ -110,11 +123,41 @@ function buildTags(o) {
         if (o.extras.includes('i')) {
             add('railway:signal:route', 'IT:ROUTE');
             add('railway:signal:route:form', 'light');
-            add('railway:signal:route:states', clean(o.routes).split(/[\s,;]+/).filter(Boolean).join(';'));
+            add('railway:signal:route:states', CLEAN.list(o.routes));
         }
     }
-    add('ref', clean(o.ref));
+    add('ref', CLEAN.text(o.ref));
+    add('railway:position:exact', CLEAN.km(o.km));
     return tags;
 }
 
-if (typeof module !== 'undefined') module.exports = { lampsFor, generateStates, suggestCategory, checkCategory, buildTags };
+function buildSwitchTags(o) {
+    const type = SWITCHES.find(s => s.id === o.type), tags = [['railway', 'switch']], notes = [];
+    const add = (k, v) => { if (v) tags.push([k, v]); };
+    add('railway:switch', type.value || 'default');
+    if (!type.value) add('railway:turnout_side', o.side);
+    add('railway:maxspeed:diverging', CLEAN.number(o.speed));
+    add('railway:switch:electric', o.electric);
+    add('railway:local_operated', o.local);
+    add('ref', CLEAN.text(o.ref));
+    if (o.type === 'crossover') notes.push('Una comunicazione sono due deviatoi: metti questi tag su entrambi i nodi, ognuno con il suo numero. La way che li unisce è railway=rail con service=crossover.');
+    const untagged = SWITCH_PARTS.filter(p => o.parts.includes(p.id));
+    if (untagged.length) notes.push(`Senza un tag documentato, quindi non scritti: ${untagged.map(p => p.text.toLowerCase().replace('sid tm32', 'SID TM32').replace('(dcf)', '(DCF)')).join('; ')}.`);
+    for (const p of untagged) if (p.note) notes.push(p.note);
+    return { tags, notes };
+}
+
+function buildComponentTags(component, values) {
+    if (component.none) return { tags: [], notes: [component.none] };
+    const tags = component.signal ? [['railway', 'signal'], ...placeTags(values)] : [];
+    tags.push(...component.tags);
+    for (const id of component.fields) {
+        const field = FIELDS[id], value = field.check ? values[id] : CLEAN[field.clean || 'text'](values[id]);
+        if (!value) continue;
+        tags.push(...(field.tags || []));
+        if (field.key) tags.push([field.key, value]);
+    }
+    return { tags, notes: [] };
+}
+
+if (typeof module !== 'undefined') module.exports = { lampsFor, generateStates, suggestCategory, checkCategory, buildTags, buildSwitchTags, buildComponentTags };

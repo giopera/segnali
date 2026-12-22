@@ -1,7 +1,7 @@
 // node --test test.js
 const test = require('node:test'), assert = require('node:assert');
-const { EXAMPLES, ASPECTS, SYMBOLS } = require('./data.js');
-const { generateStates, suggestCategory, checkCategory, buildTags } = require('./logic.js');
+const { EXAMPLES, ASPECTS, SYMBOLS, COMPONENTS, FIELDS, EXTRAS } = require('./data.js');
+const { generateStates, suggestCategory, checkCategory, buildTags, buildSwitchTags, buildComponentTags } = require('./logic.js');
 const states = (lamps, above = [], below = []) => generateStates({ lamps, above, below }).states;
 const planCodes = e => generateStates(e).aspects.map(a => a.plan).sort();
 
@@ -62,4 +62,32 @@ test('tag', () => {
     assert.equal(distant['railway:signal:distant:shape'], 'no');
     assert.equal(distant['railway:signal:position'], 'bridge');
     assert.ok(!Object.keys(distant).some(k => /substitute|speed|route|function|arrow/.test(k)));
+});
+test('lettere e progressiva', () => {
+    const o = { category: 'main', count: 1, states: 'R;G', side: 'left', direction: 'forward', extras: ['avv', 'avv2', 'ax', 'la', 'p'], speed: '', km: '12+345' };
+    const tags = Object.fromEntries(buildTags(o));
+    assert.equal(tags['railway:signal:main:substitute_signal'], 'IT:AVV;IT:P;IT:(A);IT:(La)');
+    assert.equal(tags['railway:position:exact'], '12.345');
+});
+test('deviatoi', () => {
+    const base = { type: 'simple', side: 'left', speed: '60 km/h', electric: 'yes', local: '', ref: '12a', parts: [] };
+    assert.deepEqual(buildSwitchTags(base), {
+        tags: [['railway', 'switch'], ['railway:switch', 'default'], ['railway:turnout_side', 'left'], ['railway:maxspeed:diverging', '60'], ['railway:switch:electric', 'yes'], ['ref', '12a']], notes: []
+    });
+    const slip = buildSwitchTags({ ...base, type: 'double_slip', speed: '', parts: ['disc-info', 'limit-neg'] });
+    assert.deepEqual(slip.tags.slice(0, 3), [['railway', 'switch'], ['railway:switch', 'double_slip'], ['railway:switch:electric', 'yes']]);
+    assert.equal(slip.notes.length, 2);
+});
+test('altri componenti', () => {
+    const all = Object.values(COMPONENTS).flat(), find = id => all.find(c => c.id === id);
+    for (const c of all) {
+        const { tags } = buildComponentTags(c, { direction: 'forward', side: 'left' });
+        assert.equal(tags.length > 0, !c.none, c.id);
+        assert.equal(new Set(tags.map(t => t[0])).size, tags.length, c.id);
+        assert.ok((c.fields || []).every(f => FIELDS[f]), c.id);
+    }
+    assert.deepEqual(Object.fromEntries(buildComponentTags(find('start-high'), { direction: 'forward', side: 'right', avv: true, routes: '1 2' }).tags), {
+        railway: 'signal', 'railway:signal:direction': 'forward', 'railway:signal:position': 'right', 'railway:signal:departure': 'IT:PAR', 'railway:signal:departure:form': 'light',
+        'railway:signal:route': 'IT:ROUTE', 'railway:signal:route:form': 'light', 'railway:signal:route:states': '1;2', 'railway:signal:departure:substitute_signal': 'IT:AVV'
+    });
 });

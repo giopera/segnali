@@ -1,10 +1,12 @@
 # Segnali ferroviari
 
-[segnali.giope.re](https://segnali.giope.re) turns the drawing of an Italian railway signal, as found on the
-*piani schematici*, into OpenStreetMap tags. The page is in Italian, static, and has no build step: open `index.html`.
+[segnali.giope.re](https://segnali.giope.re) turns the drawings of Italian signals, switches and other railway
+components, as found on the *piani schematici*, into OpenStreetMap tags. The page is in Italian, static, and has no build step: open `index.html`.
 
 - Figures and their meaning: [I piani schematici](https://www.segnalifs.it/sfi/it/ac/N_schematici.htm)
-- Tags: [OpenRailwayMap/Signals in Italy](https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Signals_in_Italy)
+- Tags: [Signals in Italy](https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Signals_in_Italy),
+  [Signs in Italy](https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Signs_in_Italy) and
+  [OpenRailwayMap/Tagging](https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Tagging)
 
 ## How the states are worked out
 
@@ -24,9 +26,16 @@ Letters differ between the two worlds: on the plans `G` is yellow and `V` is gre
 | Yellow and green blinking together | `Gx/Vx` | `(Y-G)` |
 | Yellow and green blinking in turn | `Gx./Vx.` | `(Y)-(G)` |
 
+## Tabs
+
+Each tab has its own address: `#segnali`, `#deviatoi`, `#manovra`, `#impianti`. A figure with no documented tag can be
+added to the drawing, but the page says so and writes nothing for it. To add a simple component, add an entry to
+`COMPONENTS` in `data.js` and its drawing to `COMPONENT_ART` in `figures.js`.
+
 ## Files
 
 - `data.js`: figures, symbols, the 15 aspects, tag values
+- `figures.js`: every drawing, as on the plan and as on the ground
 - `logic.js`: from the figure to states and tags, without touching the page
 - `script.js`, `index.html`, `style.css`: the page. Raise the `?v=` numbers in `index.html` when a file changes
 - `test.js`: `node --test test.js`
