@@ -73,8 +73,9 @@ function speedSign(list, arrow, stripes) {
     if (arrow) s += at(arrow === 'left' ? 9 : 91, 40, shape(arrow === 'left' ? 'M-7 0 6-8V8Z' : 'M7 0-6-8V8Z'));
     return s;
 }
-// Una o due strisce bianche inclinate su una fascia nera.
-const slashes = (x, y, w, h, n) => box(x, y, w, h, INK, '#fff', 1) + (n === '2' ? [-0.17, 0.17] : [0]).map(k => stroke(`M${x + w * (0.12 + k * 0.6)} ${y + h - 2}L${x + w * (0.88 + k * 0.6)} ${y + 2}`, '#fff', h * 0.16)).join('');
+// Una o due strisce bianche da un angolo all'altro di una fascia nera, tagliate ai bordi.
+const slashes = (x, y, w, h, n) => box(x, y, w, h, INK, '#fff', 1) + `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">` +
+    (n === '2' ? [-0.2, 0.2] : [0]).map(k => stroke(`M${-w} ${h * (2 + k)}L${w * 2} ${h * (k - 1)}`, '#fff', h * 0.16)).join('') + '</svg>';
 
 // ---- Fermate ----
 
