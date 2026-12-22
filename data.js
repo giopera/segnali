@@ -172,11 +172,41 @@ const FIELDS = {
     cars: { label: 'Fermata, riquadro rosso: carrozze', key: 'railway:signal:stop:cars', clean: 'number', placeholder: '8', tags: signalTags('stop', 'IT:HALT:CAR', 'sign') },
     carsNext: { label: 'Altri riquadri, in senso orario', key: 'railway:signal:stop_distant:cars', clean: 'list', placeholder: '10;12;15', tags: signalTags('stop_distant', 'IT:HALT:CAR', 'sign') },
     model: { label: 'Modello del treno', key: 'railway:signal:stop:model', clean: 'models', placeholder: 'ETR480;ETR500' },
-    system: { label: 'Sistema', key: 'railway:signal:stop', options: [['IT:HALT:SCMT', 'SCMT'], ['IT:HALT:SCC', 'SCC']] },
+    system: { label: 'Sistema', key: 'railway:signal:stop', options: [['IT:HALT:SCMT', 'SCMT'], ['IT:HALT:SCC', 'SSC']] },
     destinations: { label: 'Destinazioni, da sinistra a destra', key: 'railway:signal:route:states', clean: 'panel', placeholder: '|Milano|Verona' },
     exit: { label: 'Nome del luogo', key: 'railway:signal:emergency:caption' },
     exitNext: { label: 'Nome del luogo', key: 'railway:signal:emergency_distant:caption' },
-    position: { label: 'Progressiva scritta sul cippo', key: 'railway:position', clean: 'km', placeholder: '110.5' }
+    position: { label: 'Progressiva scritta sul cippo', key: 'railway:position', clean: 'km', placeholder: '110.5' },
+    carsColors: { label: 'Colori degli altri riquadri', key: 'railway:signal:stop_distant:distance', clean: 'list', placeholder: 'yellow;white;crossed' },
+    rescue: { label: 'Nome del luogo', key: 'railway:signal:stop:caption' },
+    rescueNext: { label: 'Nome del luogo', key: 'railway:signal:emergency:caption' },
+    rescueStripes: { label: 'Strisce sotto il cartello', key: 'railway:signal:emergency:distance', options: [['1', '1, a distanza di frenatura'], ['2', '2, almeno 200 m prima']] },
+    // Marker ETCS e zone
+    markerRole: { label: 'Funzione', key: 'railway:signal:train_protection:main:function', options: [['', 'Non indicata, targa bianca'], ['entry', 'Protezione, targa gialla'], ['exit', 'Partenza, targa bianca'], ['block', 'Blocco, targa bianca']] },
+    markerText: { label: 'Altre scritte sulla targa', key: 'railway:signal:train_protection:main:caption', placeholder: 'INT. N° 2' },
+    etcsZone: { label: 'Cartello', key: 'railway:signal:train_protection:system_change', options: [['IT:Start_ETCS', 'Inizio'], ['IT:Distant_Start_ETCS', 'Avviso di inizio, tratteggiato'], ['IT:End_ETCS', 'Fine, barrato'], ['IT:Distant_End_ETCS', 'Avviso di fine, tratteggiato e barrato']] },
+    // Senza key: cambiano solo il disegno.
+    zone: { label: 'Cartello', options: [['Start', 'Inizio'], ['Distant_Start', 'Avviso di inizio, tratteggiato'], ['End', 'Fine, barrato'], ['Distant_End', 'Avviso di fine, tratteggiato e barrato']] },
+    zoneStart: { label: 'Cartello', options: [['Start', 'Inizio'], ['Distant_Start', 'Avviso, tratteggiato']] },
+    voltage: { label: 'Tensione scritta sul cartello', options: [['', 'Nessuna'], ['3', '3 kV'], ['25', '25 kV']] },
+    powerArrow: { label: 'Freccia', options: ARROWS },
+    portal: { label: 'Numero del portale', options: [['I', 'I, il primo entrando'], ['II', 'II, il secondo entrando'], ['III', 'III, il primo uscendo'], ['IV', 'IV, il secondo uscendo']] },
+    linePortal: { label: 'Numero del portale', options: [['I', 'I'], ['II', 'II']] },
+    slowStripes: { label: 'Numero di bande nere', options: [['3', '3'], ['2', '2'], ['1', '1']] },
+    plNumber: { label: 'Numero scritto sul cartello', clean: 'number', placeholder: '1' },
+    openLight: { label: 'Luce nel disegno', options: [['on', 'Accesa'], ['off', 'Spenta']] },
+    outForm: { label: 'Forma', options: [['cross', 'Croce bianca sulla vela'], ['lit', 'X a punti luminosi']] },
+    receiving: { label: 'Scritta', placeholder: 'I-II' },
+    parity: { label: 'Lettera', options: [['P', 'P, binario pari'], ['D', 'D, binario dispari']] },
+    trainLetter: { label: 'Lettera', options: [['C', 'C'], ['L', 'L'], ['V', 'V']] },
+    ferryLetter: { label: 'Lettera', options: [['E', 'E, entrare'], ['R', 'R, rallentare'], ['F', 'F, fermare'], ['U', 'U, uscire']] },
+    country: { label: "Sigla nell'ovale", placeholder: 'I' },
+    bridgeDistance: { label: 'Distanza, in metri', clean: 'number', placeholder: '1000' },
+    lowAspect: { label: 'Aspetto nel disegno', options: [['stop', 'Fermata'], ['go', 'Passaggio consentito']] },
+    highAspect: { label: 'Aspetto nel disegno', options: [['stop', 'Via impedita'], ['next', 'Via libera, il prossimo è impedito'], ['clear', 'Via libera, anche il prossimo è libero'], ['occupied', 'Via libera su binario ingombro, lampeggiante']] },
+    humpAspect: { label: 'Aspetto nel disegno', options: [['stop', 'Fermata'], ['slow', 'Via libera a velocità ridotta'], ['go', 'Via libera a velocità normale']] },
+    crossingAspect: { label: 'Aspetto nel disegno', options: [['stop', 'Tre luci rosse: PL non protetto'], ['go', 'Due luci verdi: PL protetto']] },
+    crossingDistantAspect: { label: 'Aspetto nel disegno', options: [['stop', 'Tre luci gialle: PL non protetto'], ['go', 'Due luci verdi: PL protetto']] }
 };
 
 // signal: chiede verso e posizione. where: su quale oggetto OSM vanno i tag. none: perché non c'è un tag.
@@ -186,19 +216,23 @@ const boardNotes = v => v.boardType === 'distance' && v.stripes > 4 ? ['Le tavol
 const needsNumber = (a, b) => v => v[a] || v[b] ? [] : ['Scrivi almeno un numero: senza, il cartello non ha tag.'];
 const ranks = (key, field) => v => signalTags(key, `IT:${Math.min(3, (v[field] || '').split(';').length)}R`, 'sign');
 const ranksNote = field => v => (v[field] || '').split(';').length > 3 ? ['I ranghi documentati sono al massimo 3.'] : [];
-const generic = 'Il disegno è solo indicativo: non riproduce il cartello vero.';
+const undocumented = 'Il wiki italiano non documenta ancora un tag per questo cartello: qui c\'è solo la figura.';
+const etcsMarker = (key, value) => [['railway:signal:train_protection', 'ETCS:marker'], ...signalTags(`train_protection:${key}`, value, 'sign')];
+const etcsPower = type => [...signalTags('electricity', `ETCS:${type}`, 'sign'), ['railway:signal:electricity:type', type]];
+// I cartelli sono divisi in gruppi, mostrati uno sotto l'altro nella loro scheda.
+const group = (name, items) => items.map(item => ({ group: name, ...item }));
 const COMPONENTS = {
     manovra: [
-        { id: 'low-light', signal: true, text: 'Segnale basso luminoso', info: 'Due luci orizzontali: fermata. Due luci verticali: passaggio consentito alla manovra.', tags: signalTags('shunting', 'IT:MAR', 'light'), fields: ['ref', 'km'] },
-        { id: 'low-turn', signal: true, text: 'Segnale basso girevole', info: 'Fanale meccanico che ruota: faccia a strisce diagonali fermata, faccia bianca passaggio consentito.', tags: signalTags('shunting', 'IT:MAR', 'semaphore'), fields: ['ref', 'km'] },
+        { id: 'low-light', signal: true, text: 'Segnale basso luminoso', info: 'Due luci orizzontali: fermata. Due luci verticali: passaggio consentito alla manovra. A destra del binario ha una freccia.', tags: signalTags('shunting', 'IT:MAR', 'light'), fields: ['lowAspect', 'ref', 'km'] },
+        { id: 'low-turn', signal: true, text: 'Segnale basso girevole', info: 'Fanale meccanico che ruota. Faccia a strisce diagonali e luce viola: fermata. Faccia bianca e luce bianca: passaggio consentito.', tags: signalTags('shunting', 'IT:MAR', 'semaphore'), fields: ['lowAspect', 'ref', 'km'] },
         { id: 'low-virtual', text: 'Segnale basso virtuale', none: 'Esiste solo nella logica dell\'apparato: sul terreno non c\'è nulla da mappare.' },
-        { id: 'high', signal: true, text: 'Segnale alto di manovra', info: 'Schermo esagonale delle grandi stazioni. Striscia orizzontale: via impedita. Una o due strisce verticali: via libera.', tags: signalTags('shunting', 'IT:MAN', 'light'), fields: ['ref', 'km'] },
+        { id: 'high', signal: true, text: 'Segnale alto di manovra', info: 'Schermo esagonale delle grandi stazioni, da solo o sotto un segnale tondo. Striscia orizzontale: via impedita. Una striscia verticale: via libera, ma il segnale successivo è impedito. Due: è libero anche il successivo.', tags: signalTags('shunting', 'IT:MAN', 'light'), fields: ['highAspect', 'ref', 'km'] },
         { id: 'stake', signal: true, text: 'Picchetto limite di manovra', info: 'Limite della stazione entro cui si possono svolgere le manovre.', tags: signalTags('shunting', 'IT:PLIM', 'sign'), fields: ['km'] },
         { id: 'start-high', signal: true, text: 'Indicatore alto di partenza', info: 'Due luci bianche verticali, accese quando il segnale di partenza è a via libera.', tags: signalTags('departure', 'IT:PAR', 'light'), fields: ['ref', 'km', 'routes', 'avv'] },
         { id: 'start-low', signal: true, text: 'Indicatore basso di partenza', info: 'Come quello alto, ma a terra. Il wiki italiano non distingue i due con un tag.', tags: signalTags('departure', 'IT:PAR', 'light'), fields: ['ref', 'km', 'routes', 'avv'] },
-        { id: 'hump', text: 'Segnale per sella di lancio', none: 'Per questo segnale non c\'è un tag documentato in Italia. La sella si indica con railway:yard:hump=yes sullo scalo.' },
-        { id: 'pl', signal: true, text: 'Protezione propria PL', info: 'L\'albero di Natale: protegge passaggi a livello automatici sulle linee a semplice binario.', tags: signalTags('crossing', 'IT:CT', 'light'), fields: ['ref', 'km', 'crossings'] },
-        { id: 'pl-distant', signal: true, text: 'Avviso di protezione propria PL', info: 'Sta a distanza di frenatura dal segnale di protezione. Sul piano ha la stessa figura.', tags: signalTags('crossing_distant', 'IT:D_CT', 'light'), fields: ['ref', 'km', 'crossings'] }
+        { id: 'hump', text: 'Segnale per sella di lancio', info: 'Schermo ottagonale. Striscia orizzontale: fermata. Obliqua: velocità ridotta. Verticale: velocità normale.', fields: ['humpAspect'], none: 'Per questo segnale non c\'è un tag documentato in Italia. La sella si indica con railway:yard:hump=yes sullo scalo.' },
+        { id: 'pl', signal: true, text: 'Protezione propria PL', info: 'L\'albero di Natale: protegge passaggi a livello automatici sulle linee a semplice binario.', tags: signalTags('crossing', 'IT:CT', 'light'), fields: ['crossingAspect', 'ref', 'km', 'crossings'] },
+        { id: 'pl-distant', signal: true, text: 'Avviso di protezione propria PL', info: 'Sta a distanza di frenatura dal segnale di protezione. Sul piano ha la stessa figura.', tags: signalTags('crossing_distant', 'IT:D_CT', 'light'), fields: ['crossingDistantAspect', 'ref', 'km', 'crossings'] }
     ],
     impianti: [
         { id: 'track', where: 'Sulla way del binario', text: 'Binario in genere', tags: [['railway', 'rail']], fields: ['service', 'track'] },
@@ -230,32 +264,101 @@ const COMPONENTS = {
         { id: 'gate', where: 'Su un nodo del binario', text: 'Cancello per chiusura raccordi', tags: [['barrier', 'gate']], fields: [] }
     ],
     cartelli: [
-        { id: 'board-main', signal: true, text: 'Tavola: 1ª categoria', info: 'Tavola di orientamento, preannuncia un segnale di 1ª categoria. Strisce inclinate.', tags: signalTags('distant', 'IT:MAIN', 'sign'), fields: ['boardType', 'stripes', 'boardHeight'], notes: boardNotes },
-        { id: 'board-distant', signal: true, text: 'Tavola: avviso', info: 'Tavola di orientamento, preannuncia un segnale di avviso. Strisce orizzontali.', tags: signalTags('distant', 'IT:DISTANT', 'sign'), fields: ['boardType', 'stripes', 'boardHeight'], notes: boardNotes },
-        { id: 'board-permissive', signal: true, text: 'Tavola: permissivo', info: 'Tavola di orientamento, preannuncia un segnale permissivo. Strisce inclinate con una striscia gialla verticale.', tags: signalTags('distant', 'IT:PERMISSIVE', 'sign'), fields: ['boardType', 'stripes', 'boardHeight'], notes: boardNotes },
-        { id: 'board-pl', signal: true, text: 'Tavola: PL senza barriere', info: 'Preannuncia il segnale di protezione di un passaggio a livello senza barriere.', tags: signalTags('distant', 'IT:PROTECTION_LCWB', 'sign'), fields: [] },
-        { id: 'board-stop', signal: true, text: 'Tavola: Stop marker', info: 'Preannuncia uno Stop marker. I triangoli indicano il binario.', tags: signalTags('distant', 'IT:SM', 'sign'), fields: ['triangles'] },
-        { id: 'board-location', signal: true, text: 'Tavola: Location marker', info: 'Preannuncia un Location marker. I triangoli indicano il binario.', tags: signalTags('distant', 'IT:LM', 'sign'), fields: ['triangles'] },
-        { id: 'etcs-stop', signal: true, text: 'Stop marker ETCS', info: 'La freccia indica il binario.', tags: [['railway:signal:train_protection', 'ETCS:marker'], ...signalTags('train_protection:main', 'ETCS:stop_marker', 'sign')], fields: ['ref', 'km'] },
-        { id: 'etcs-location', signal: true, text: 'Location marker ETCS', info: 'La freccia indica il binario.', tags: [['railway:signal:train_protection', 'ETCS:marker'], ...signalTags('train_protection:main', 'ETCS:location_marker', 'sign')], fields: ['ref', 'km'] },
-        { id: 'speed', signal: true, text: 'Velocità di linea', info: 'Una velocità per ogni rango: 1, 2 o 3 numeri.', tags: ranks('speed_limit', 'speeds'), fields: ['speeds', 'speedArrow'], notes: ranksNote('speeds') },
-        { id: 'speed-distant', signal: true, text: 'Avviso di velocità', info: 'Le strisce sotto il numero dicono a che distanza è il cartello di velocità.', tags: ranks('speed_limit_distant', 'speedsNext'), fields: ['speedsNext', 'speedStripes', 'speedArrowNext'], notes: ranksNote('speedsNext') },
-        { id: 'speed-depot', signal: true, text: 'Velocità in deposito o scalo', info: `Con la scritta «Velocità Max km/h». ${generic}`, tags: signalTags('speed_limit', 'IT:SPEED_DEPOT', 'sign'), fields: ['speedDepot'] },
-        { id: 'halt', signal: true, text: 'Fermata', info: 'Dove si fermano i treni nelle fermate senza segnali luminosi.', tags: signalTags('stop', 'IT:HALT', 'sign'), fields: ['km'] },
-        { id: 'halt-distant', signal: true, text: 'Avviso di fermata', info: 'Prima del cartello di fermata ce n\'è sempre almeno uno.', tags: signalTags('stop_distant', 'IT:HALT', 'sign'), fields: ['haltStripes', 'km'] },
-        { id: 'halt-size', signal: true, text: 'Fermata per lunghezza del treno', info: 'Cartelli nuovi, in metri. Su un palo possono esserci insieme la fermata e gli avvisi.', tags: [], fields: ['size', 'sizeNext'], notes: needsNumber('size', 'sizeNext') },
-        { id: 'halt-cars', signal: true, text: 'Fermata per numero di carrozze', info: 'Cartelli vecchi, a quattro riquadri. Si leggono in senso orario da quello in basso a sinistra.', tags: [], fields: ['cars', 'carsNext'], notes: needsNumber('cars', 'carsNext') },
-        { id: 'halt-model', signal: true, text: 'Fermata per modello di treno', tags: signalTags('stop', 'IT:HALT:MODEL', 'sign'), fields: ['model'] },
-        { id: 'halt-system', signal: true, text: 'Limite di fermata SCMT o SCC', info: generic, tags: [['railway:signal:stop:form', 'sign']], fields: ['system'] },
-        { id: 'route-board', signal: true, text: 'Tabella direzionale', info: 'Per bivi e stazioni di diramazione. Separa le destinazioni con |, anche quando una direzione manca: 2 barre per tre direzioni, 4 per cinque.', tags: signalTags('route', 'IT:ROUTE', 'sign'), fields: ['destinations'], notes: v => /^[^|]*(\|[^|]*){2}$|^[^|]*(\|[^|]*){4}$/.test(v.destinations || '||') ? [] : ['Le barre | devono essere 2 oppure 4.'] },
-        { id: 'pl-sign', signal: true, text: 'Tabella PL', info: 'Il tag è quello del wiki. La mappa OpenRailwayMap per ora disegna questo cartello solo con railway:signal:crossing=IT:PL.', tags: signalTags('crossing_info', 'IT:PL', 'sign'), fields: ['km'] },
-        { id: 'milestone', where: 'Su un nodo accanto al binario', text: 'Cippo chilometrico', tags: [['railway', 'milestone'], ['railway:milestone', 'IT:STD']], fields: ['position', 'km'] },
-        { id: 'milestone-av', where: 'Su un nodo accanto al binario', text: 'Cippo AV/AC', info: 'Chilometri sopra, ettometri sotto.', tags: [['railway', 'milestone'], ['railway:milestone', 'IT:AV']], fields: ['position', 'km'] },
-        { id: 'exit', signal: true, text: 'Posto di esodo', info: 'Uscita di emergenza sulle linee ERTMS.', tags: signalTags('emergency', 'IT:ERTMS:HALT', 'sign'), fields: ['exit'] },
-        { id: 'exit-distant', signal: true, text: 'Avviso di posto di esodo', tags: signalTags('emergency_distant', 'IT:ERTMS:HALT', 'sign'), fields: ['exitNext'] },
-        { id: 'summit', signal: true, text: 'Culmine', info: `In cima a una salita forte. ${generic}`, tags: signalTags('slope', 'IT:CULMINE', 'sign'), fields: ['km'] },
-        { id: 'rocks', signal: true, text: 'Caduta massi', info: generic, tags: signalTags('hazard', 'IT:ROCK_FALL', 'sign'), fields: ['km'] },
-        { id: 'torches', signal: true, text: 'Deposito torce', info: `Torce per l'illuminazione di emergenza, in galleria. ${generic}`, tags: signalTags('emergency', 'IT:TORCHES', 'sign'), fields: ['km'] }
+        ...group('Velocità', [
+            { id: 'speed', signal: true, text: 'Velocità di linea', info: 'Una velocità per ogni rango: 1, 2 o 3 numeri.', tags: ranks('speed_limit', 'speeds'), fields: ['speeds', 'speedArrow'], notes: ranksNote('speeds') },
+            { id: 'speed-distant', signal: true, text: 'Avviso di velocità', info: 'Le strisce sotto il numero dicono a che distanza è il cartello di velocità.', tags: ranks('speed_limit_distant', 'speedsNext'), fields: ['speedsNext', 'speedStripes', 'speedArrowNext'], notes: ranksNote('speedsNext') },
+            { id: 'speed-depot', signal: true, text: 'Velocità in deposito o scalo', info: 'Con la scritta «Velocità max km/ora».', tags: signalTags('speed_limit', 'IT:SPEED_DEPOT', 'sign'), fields: ['speedDepot'] }
+        ]),
+        ...group('Fermata', [
+            { id: 'halt', signal: true, text: 'Fermata', info: 'Dove si fermano i treni nelle fermate senza segnali luminosi.', tags: signalTags('stop', 'IT:HALT', 'sign'), fields: ['km'] },
+            { id: 'halt-distant', signal: true, text: 'Avviso di fermata', info: 'Prima del cartello di fermata ce n\'è sempre almeno uno.', tags: signalTags('stop_distant', 'IT:HALT', 'sign'), fields: ['haltStripes', 'km'] },
+            { id: 'halt-size', signal: true, text: 'Fermata per lunghezza del treno', info: 'Cartelli nuovi, in metri. Su un palo la fermata, rossa, sta sopra gli avvisi, gialli.', tags: [], fields: ['size', 'sizeNext'], notes: needsNumber('size', 'sizeNext') },
+            { id: 'halt-cars', signal: true, text: 'Fermata per numero di carrozze', info: 'Cartelli vecchi, a quattro riquadri. Si leggono in senso orario da quello in basso a sinistra. Rosso: ci si ferma qui. Giallo: ci si ferma al prossimo cartello. I colori sono quelli del wiki: yellow, white, crossed.', tags: [], fields: ['cars', 'carsNext', 'carsColors'], notes: needsNumber('cars', 'carsNext') },
+            { id: 'halt-model', signal: true, text: 'Fermata per modello di treno', tags: signalTags('stop', 'IT:HALT:MODEL', 'sign'), fields: ['model'] },
+            { id: 'halt-system', signal: true, text: 'Limite di fermata SCMT o SSC', info: 'Sul cartello c\'è scritto SSC; il wiki usa il valore IT:HALT:SCC.', tags: [['railway:signal:stop:form', 'sign']], fields: ['system'] },
+            { id: 'pes', signal: true, text: 'Punto di Evacuazione e Soccorso', info: 'Come il cartello di fermata, con il nome del luogo.', tags: signalTags('emergency', 'IT:HALT', 'sign'), fields: ['rescue', 'km'] },
+            { id: 'pes-distant', signal: true, text: 'Avviso di Punto di Evacuazione', tags: signalTags('emergency_distant', 'IT:HALT', 'sign'), fields: ['rescueStripes', 'rescueNext', 'km'] },
+            { id: 'exit', signal: true, text: 'Posto di esodo', info: 'Uscita di emergenza sulle linee ERTMS.', tags: signalTags('emergency', 'IT:ERTMS:HALT', 'sign'), fields: ['exit'] },
+            { id: 'exit-distant', signal: true, text: 'Avviso di posto di esodo', tags: signalTags('emergency_distant', 'IT:ERTMS:HALT', 'sign'), fields: ['exitNext'] }
+        ]),
+        ...group('Tavole di orientamento', [
+            { id: 'board-main', signal: true, text: 'Tavola: 1ª categoria', info: 'Tavola di orientamento, preannuncia un segnale di 1ª categoria. Strisce inclinate.', tags: signalTags('distant', 'IT:MAIN', 'sign'), fields: ['boardType', 'stripes', 'boardHeight'], notes: boardNotes },
+            { id: 'board-distant', signal: true, text: 'Tavola: avviso', info: 'Tavola di orientamento, preannuncia un segnale di avviso. Strisce orizzontali.', tags: signalTags('distant', 'IT:DISTANT', 'sign'), fields: ['boardType', 'stripes', 'boardHeight'], notes: boardNotes },
+            { id: 'board-permissive', signal: true, text: 'Tavola: permissivo', info: 'Tavola di orientamento, preannuncia un segnale permissivo. Strisce inclinate con una striscia gialla verticale.', tags: signalTags('distant', 'IT:PERMISSIVE', 'sign'), fields: ['boardType', 'stripes', 'boardHeight'], notes: boardNotes },
+            { id: 'board-pl', signal: true, text: 'Tavola: PL senza barriere', info: 'Preannuncia il segnale di protezione di un passaggio a livello senza barriere.', tags: signalTags('distant', 'IT:PROTECTION_LCWB', 'sign'), fields: [] },
+            { id: 'board-stop', signal: true, text: 'Tavola: Stop marker', info: 'Preannuncia uno Stop marker. I triangoli indicano il binario.', tags: signalTags('distant', 'IT:SM', 'sign'), fields: ['triangles'] },
+            { id: 'board-location', signal: true, text: 'Tavola: Location marker', info: 'Preannuncia un Location marker. I triangoli indicano il binario.', tags: signalTags('distant', 'IT:LM', 'sign'), fields: ['triangles'] },
+            { id: 'board-crossing', text: 'Tavola: passaggio a livello', info: 'Preannuncia un passaggio a livello.', none: undocumented },
+            { id: 'board-slow', text: 'Tavola: rallentamenti ripetuti', info: 'Sta prima dell\'avviso del secondo rallentamento. Il numero di bande cala nel senso di marcia.', fields: ['slowStripes'], none: undocumented }
+        ]),
+        ...group('Passaggi a livello', [
+            { id: 'pl-sign', signal: true, text: 'Tabella PL', info: 'Individua un passaggio a livello. Il tag è quello del wiki. La mappa OpenRailwayMap per ora disegna questo cartello solo con railway:signal:crossing=IT:PL.', tags: signalTags('crossing_info', 'IT:PL', 'sign'), fields: ['km'] },
+            { id: 'pl-ahead', text: 'PL a distanza di frenatura', info: 'Sta alla distanza di frenatura dal passaggio a livello. Può avere un numero.', fields: ['plNumber'], none: undocumented },
+            { id: 'pl-closed', text: 'PL su linea chiusa al traffico', info: 'Fondo rosso: per le linee normalmente chiuse al traffico.', fields: ['km'], none: undocumented },
+            { id: 'pl-sight', text: 'PL ancora da superare a vista', info: 'In fondo al marciapiede: quanti passaggi a livello restano da superare con marcia a vista.', fields: ['plNumber'], none: undocumented },
+            { id: 'pl-open', text: 'Protezione di PL senza barriere', info: 'Scacchiera gialla e nera con una luce bianca.', fields: ['openLight'], none: 'Il wiki documenta solo la tavola che lo preannuncia, non il segnale: qui c\'è solo la figura.' },
+            { id: 'pl-open-ahead', text: 'Attenzione a PL senza barriere', info: 'Preannuncia il segnale di protezione a scacchiera.', none: undocumented }
+        ]),
+        ...group('Stazione e linea', [
+            { id: 'route-board', signal: true, text: 'Tabella direzionale', info: 'Per bivi e stazioni di diramazione. Separa le destinazioni con |, anche quando una direzione manca: 2 barre per tre direzioni, 4 per cinque.', tags: signalTags('route', 'IT:ROUTE', 'sign'), fields: ['destinations'], notes: v => /^[^|]*(\|[^|]*){2}$|^[^|]*(\|[^|]*){4}$/.test(v.destinations || '||') ? [] : ['Le barre | devono essere 2 oppure 4.'] },
+            { id: 'track-number', text: 'Binario di ricevimento', info: 'Numeri romani: individuano il binario di arrivo dove la stazione è telecomandata.', fields: ['receiving'], none: undocumented },
+            { id: 'parity', text: 'Binario pari o dispari', fields: ['parity'], none: undocumented },
+            { id: 'linea', text: 'LINEA', info: 'Fine dell\'itinerario di partenza e inizio della linea, nelle stazioni con più segnali di protezione.', none: undocumented },
+            { id: 'occupied', text: 'Limite binario ingombro', info: 'Da qui il binario può essere occupato.', none: undocumented },
+            { id: 'pvb', text: 'PVB', info: 'Posto di verifica boccole.', none: undocumented },
+            { id: 'whistle', text: 'Fischio', info: 'Il macchinista fischia.', none: undocumented },
+            { id: 'phone-call', text: 'Chiamata telefonica', info: 'Il macchinista va al telefono.', none: undocumented },
+            { id: 'gsmr', text: 'Rete GSM-R', fields: ['country'], none: undocumented },
+            { id: 'works', text: 'Lettere C, L, V', info: 'C riguarda i mezzi d\'opera, L le linee AV/AC con ERTMS di livello 2, V i trasferimenti veloci.', fields: ['trainLetter'], none: undocumented },
+            { id: 'ferry', text: 'Carico sui traghetti', info: 'Regola il carico e lo scarico delle navi.', fields: ['ferryLetter'], none: undocumented },
+            { id: 'switch-light', text: 'Indicatore luminoso con numero del deviatoio', info: 'Significato ricavato dalla figura, non confermato da un documento.', fields: ['ref'], none: undocumented },
+            { id: 'out-of-service', text: 'Segnale fuori servizio', info: 'La croce copre un segnale che non vale.', fields: ['outForm'], none: 'Per la croce non c\'è un tag documentato. Non mappare il segnale come se fosse in servizio.' }
+        ]),
+        ...group('Progressive e pericoli', [
+            { id: 'milestone', where: 'Su un nodo accanto al binario', text: 'Cippo chilometrico', tags: [['railway', 'milestone'], ['railway:milestone', 'IT:STD']], fields: ['position', 'km'] },
+            { id: 'milestone-av', where: 'Su un nodo accanto al binario', text: 'Cippo AV/AC', info: 'Chilometri sopra, ettometri sotto. La freccia nera indica dove cresce la progressiva.', tags: [['railway', 'milestone'], ['railway:milestone', 'IT:AV']], fields: ['position', 'km'] },
+            { id: 'summit', signal: true, text: 'Culmine', info: 'In cima a una salita forte.', tags: signalTags('slope', 'IT:CULMINE', 'sign'), fields: ['km'] },
+            { id: 'rocks', signal: true, text: 'Zona caduta massi', info: 'Inizio della zona protetta.', tags: signalTags('hazard', 'IT:ROCK_FALL', 'sign'), fields: ['km'] },
+            { id: 'rocks-end', text: 'Fine zona caduta massi', none: 'Il wiki documenta solo il cartello di inizio: qui c\'è solo la figura.' },
+            { id: 'bridge', text: 'Preavviso di ponte', fields: ['bridgeDistance', 'km'], none: undocumented },
+            { id: 'torches', signal: true, text: 'Deposito torce', info: "Torce per l'illuminazione di emergenza, in galleria.", tags: signalTags('emergency', 'IT:TORCHES', 'sign'), fields: ['km'] },
+            { id: 'shelter', text: 'Zona di ricovero', info: 'Dove il personale si ripara al passaggio dei treni.', none: undocumented },
+            { id: 'obstacle', text: 'Ostacolo vicino al binario', info: 'Bande gialle e nere dipinte sull\'ostacolo.', none: undocumented }
+        ])
+    ],
+    trazione: [
+        ...group('Marker e segnali delle linee ETCS', [
+            { id: 'etcs-stop', signal: true, text: 'Stop marker ETCS', info: 'La freccia indica il binario. La targa sotto è gialla sulla protezione e bianca sulla partenza.', tags: etcsMarker('main', 'ETCS:stop_marker'), fields: ['markerRole', 'markerText', 'ref', 'km'] },
+            { id: 'etcs-location', signal: true, text: 'Location marker ETCS', info: 'La freccia indica il binario.', tags: etcsMarker('main', 'ETCS:location_marker'), fields: ['markerText', 'ref', 'km'] },
+            { id: 'old-stop', text: 'Segnale imperativo, vecchio tipo', info: 'Protezione o partenza sulle prime linee AV, poi sostituito dallo Stop marker.', fields: ['ref', 'km'], none: undocumented },
+            { id: 'old-end', text: 'Fine sezione, vecchio tipo', info: 'Fine di una sezione di blocco sulle prime linee AV, poi sostituito dal Location marker.', fields: ['ref', 'km'], none: undocumented },
+            { id: 'etcs-start', text: 'START', info: 'Nelle stazioni ETCS di livello 2 senza segnali luminosi: dove il treno inizia la missione.', none: undocumented }
+        ]),
+        ...group('Zone di protezione', [
+            { id: 'zone-etcs', signal: true, text: 'Zona ETCS di livello 2', tags: [['railway:signal:train_protection', 'ETCS:marker'], ['railway:signal:train_protection:system_change:form', 'sign']], fields: ['etcsZone'] },
+            { id: 'zone-level', signal: true, text: 'Transizione di livello ETCS', tags: etcsMarker('system_change', 'ETCS:level_transition'), fields: [] },
+            { id: 'zone-cod', text: 'Zona codificata', fields: ['zone'], none: undocumented },
+            { id: 'zone-nc', text: 'Zona non codificata', fields: ['zoneStart'], none: undocumented }
+        ]),
+        ...group('Trazione elettrica', [
+            { id: 'te-down', text: 'Abbassamento pantografi', none: undocumented },
+            { id: 'te-down-ahead', text: 'Preavviso di abbassamento', none: undocumented },
+            { id: 'te-up', text: 'Alzamento pantografi', info: 'Può avere la tensione della linea.', fields: ['voltage'], none: undocumented },
+            { id: 'te-neutral', text: 'Inizio tratto neutro', info: 'La freccia vale solo per quella direzione del bivio.', fields: ['powerArrow'], none: undocumented },
+            { id: 'te-neutral-ahead', text: 'Preavviso di tratto neutro', none: undocumented },
+            { id: 'te-neutral-end', text: 'Fine tratto neutro', none: undocumented },
+            { id: 'te-portal', text: 'Portale TE di stazione', info: 'I e II si incontrano entrando, III e IV uscendo.', fields: ['portal'], none: undocumented },
+            { id: 'te-line-portal', text: 'Portale TE di linea', fields: ['linePortal', 'km'], none: undocumented },
+            { id: 'te-line-ahead', text: 'Preavviso di portali TE di linea', none: undocumented }
+        ]),
+        ...group('Trazione elettrica sulle linee ETCS', [
+            { id: 'etcs-down', signal: true, text: 'Abbassamento pantografi', tags: etcsPower('pantograph_down'), fields: [] },
+            { id: 'etcs-down-ahead', signal: true, text: 'Preavviso di abbassamento', tags: etcsPower('pantograph_down_advance'), fields: [] },
+            { id: 'etcs-up', signal: true, text: 'Alzamento pantografi', tags: etcsPower('pantograph_up'), fields: [] },
+            { id: 'etcs-off', signal: true, text: 'Inizio tratto neutro', tags: etcsPower('power_off'), fields: [] },
+            { id: 'etcs-off-ahead', signal: true, text: 'Preavviso di tratto neutro', tags: etcsPower('power_off_advance'), fields: [] },
+            { id: 'etcs-on', signal: true, text: 'Fine tratto neutro', tags: etcsPower('power_on'), fields: [] }
+        ])
     ]
 };
 

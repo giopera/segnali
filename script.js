@@ -1,7 +1,7 @@
 const $ = id => document.getElementById(id);
 const state = {
     tab: 'segnali', count: 1, lamps: ['r-g-v', 'sp-g-v', 'sp-g-v'], above: [], below: [], extras: [], speed: '', category: '', shown: '',
-    parts: [], switchType: 'simple', component: { manovra: 'low-light', impianti: 'track', cartelli: 'board-main' }, position: ''
+    parts: [], switchType: 'simple', component: { manovra: 'low-light', impianti: 'track', cartelli: 'speed', trazione: 'etcs-stop' }, position: ''
 };
 
 // ---- Scelte ----
@@ -108,7 +108,9 @@ function renderFields(tab) {
         if (f.check) return `<label class="check"><input type="checkbox" name="${id}"> ${f.label}</label>`;
         if (f.options) return `<label>${f.label}<select name="${id}">${f.options.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>`;
         return `<label>${f.label}<input type="text" name="${id}" placeholder="${f.placeholder || ''}"></label>`;
-    }).join('');
+    }).join('') + (component.group ? '<button type="button" class="jump">Mostra disegno e tag</button>' : '');
+    // Nelle schede con più gruppi la descrizione e i campi stanno sotto il gruppo del cartello scelto.
+    if (component.group) $(`${tab}-tiles`).querySelector(`[data-group="${component.group}"]`).append($(`${tab}-info`), box);
     // Cambiando figura restano i valori dei campi in comune.
     for (const el of box.querySelectorAll('[name]')) {
         if (!(el.name in kept)) continue;
@@ -117,9 +119,18 @@ function renderFields(tab) {
 }
 
 function renderComponents(tab) {
-    $(`${tab}-tiles`).replaceChildren(...COMPONENTS[tab].map(c => tile({
+    const tiles = list => list.map(c => tile({
         type: 'radio', name: `component-${tab}`, value: c.id, checked: state.component[tab] === c.id, text: c.text, art: svg('0 0 100 80', componentArt(c.id))
-    })));
+    }));
+    const groups = [...new Set(COMPONENTS[tab].map(c => c.group))].filter(Boolean), box = $(`${tab}-tiles`);
+    if (!groups.length) box.replaceChildren(...tiles(COMPONENTS[tab]));
+    else box.replaceChildren(...groups.map(name => {
+        const set = document.createElement('fieldset');
+        set.innerHTML = '<legend></legend><div class="tiles wide"></div>';
+        set.dataset.group = set.firstChild.textContent = name;
+        set.lastChild.append(...tiles(COMPONENTS[tab].filter(c => c.group === name)));
+        return set;
+    }));
     renderFields(tab);
 }
 
@@ -184,8 +195,10 @@ function update() {
     const { tags, plan, warnings, where } = signals ? signalResult() : state.tab === 'deviatoi' ? switchResult() : componentResult(state.tab);
     document.querySelectorAll('[data-signals]').forEach(el => { el.hidden = !signals; });
     $('field-figure').hidden = !(signals || FIELD_ART[state.component[state.tab]]);
+    const signs = ['cartelli', 'trazione'].includes(state.tab);
     $('result').dataset.tab = state.tab;
-    $('plan-caption').textContent = state.tab === 'cartelli' ? 'Sul terreno' : 'Sul piano';
+    $('result').classList.toggle('signs', signs);
+    $('plan-caption').textContent = signs ? 'Sul terreno' : 'Sul piano';
     $('plan').innerHTML = plan;
     $('tags').textContent = tags.map(([k, v]) => `${k}=${v}`).join('\n');
     $('tags-box').hidden = !tags.length;
@@ -294,6 +307,11 @@ document.querySelectorAll('[data-copy]').forEach(button => {
         }
         setTimeout(() => { button.textContent = label; }, 2000);
     });
+});
+
+// Su schermi stretti il risultato sta in fondo alla pagina, dopo tutti i cartelli.
+$('form').addEventListener('click', event => {
+    if (event.target.closest('.jump')) $('result').scrollIntoView();
 });
 
 $('aspects').addEventListener('click', event => {

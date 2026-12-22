@@ -118,6 +118,26 @@ test('cartelli', () => {
     assert.equal(sign('halt-system', { system: 'IT:HALT:SCMT' })['railway:signal:stop'], 'IT:HALT:SCMT');
     assert.deepEqual(sign('milestone', { position: '110,5' }), { railway: 'milestone', 'railway:milestone': 'IT:STD', 'railway:position': '110.5', notes: 0 });
 });
+test('marker, zone e trazione', () => {
+    const tags = (id, values) => Object.fromEntries(buildComponentTags(COMPONENTS.trazione.find(c => c.id === id), { direction: 'forward', side: 'left', ...values }).tags);
+    const stop = tags('etcs-stop', { markerRole: 'entry', markerText: 'INT. N° 2', ref: '354', km: '60+251' });
+    assert.equal(stop['railway:signal:train_protection:main'], 'ETCS:stop_marker');
+    assert.equal(stop['railway:signal:train_protection:main:function'], 'entry');
+    assert.equal(stop['railway:position:exact'], '60.251');
+    const zone = tags('zone-etcs', { etcsZone: 'IT:Distant_End_ETCS' });
+    assert.equal(zone['railway:signal:train_protection:system_change'], 'IT:Distant_End_ETCS');
+    assert.equal(tags('etcs-off')['railway:signal:electricity:type'], 'power_off');
+    // Un campo senza key cambia solo il disegno.
+    const low = buildComponentTags(COMPONENTS.manovra.find(c => c.id === 'low-light'), { direction: 'forward', side: 'left', lowAspect: 'go' }).tags;
+    assert.ok(!low.flat().includes('go') && low.every(([k]) => k !== 'undefined'));
+});
+test('ogni componente ha un disegno, ogni cartello un gruppo', () => {
+    const drawings = ['figures.js', 'signs.js'].map(f => require('node:fs').readFileSync(`${__dirname}/${f}`, 'utf8')).join('');
+    const ids = Object.values(COMPONENTS).flat().map(c => c.id);
+    assert.equal(new Set(ids).size, ids.length);
+    for (const id of ids) assert.match(drawings, new RegExp(`(^|\\s)('${id}'|${id})(:|,)`, 'm'), id);
+    assert.ok([...COMPONENTS.cartelli, ...COMPONENTS.trazione].every(c => c.group));
+});
 test('gli esempi delle ISD, allegato 4', () => {
     const check = (lamps, above, below, plan) => assert.deepEqual(planCodes({ lamps, above, below }), plan.split(' ').sort(), plan);
     const [, , six, eleven, fifteen] = EXAMPLES;
