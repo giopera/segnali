@@ -3,7 +3,7 @@
 [segnali.giope.re](https://segnali.giope.re) turns the drawings of Italian signals, switches and other railway
 components, as found on the *piani schematici*, into OpenStreetMap tags. The page is in Italian, static, and has no build step: open `index.html`.
 
-- Figures and their meaning: [I piani schematici](https://www.segnalifs.it/sfi/it/ac/N_schematici.htm)
+- Figures and their meaning: annex 4 of the RFI *Istruzione per il Servizio dei Deviatori* (pages 241-267) and [I piani schematici](https://www.segnalifs.it/sfi/it/ac/N_schematici.htm)
 - Tags: [Signals in Italy](https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Signals_in_Italy),
   [Signs in Italy](https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Signs_in_Italy) and
   [OpenRailwayMap/Tagging](https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Tagging)
@@ -28,9 +28,11 @@ Letters differ between the two worlds: on the plans `G` is yellow and `V` is gre
 
 ## Tabs
 
-Each tab has its own address: `#segnali`, `#deviatoi`, `#manovra`, `#impianti`. A figure with no documented tag can be
+Each tab has its own address: `#segnali`, `#deviatoi`, `#manovra`, `#impianti`, `#cartelli`. A figure with no documented tag can be
 added to the drawing, but the page says so and writes nothing for it. To add a simple component, add an entry to
-`COMPONENTS` in `data.js` and its drawing to `COMPONENT_ART` in `figures.js`.
+`COMPONENTS` in `data.js` and its drawing to `COMPONENT_ART` in `figures.js`; a
+drawing can be a function of the field values. The signs are our own drawings: the icons of
+[OpenRailwayMap-vector](https://github.com/hiddewie/OpenRailwayMap-vector) (GPL-3.0-or-later) were used as a visual reference, no file was copied.
 
 ## Files
 

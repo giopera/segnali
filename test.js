@@ -91,3 +91,50 @@ test('altri componenti', () => {
         'railway:signal:route': 'IT:ROUTE', 'railway:signal:route:form': 'light', 'railway:signal:route:states': '1;2', 'railway:signal:departure:substitute_signal': 'IT:AVV'
     });
 });
+test('tabelle EST. e INT. e altre scritte', () => {
+    const o = { category: 'main', count: 1, states: 'R;G', side: 'left', direction: 'forward', extras: [], speed: '', role: 'entry', rolePosition: 'INT2', caption: ' 2 PL ;Sez. BA 450 m' };
+    const tags = Object.fromEntries(buildTags(o));
+    assert.equal(tags['railway:signal:main:function:entry'], 'INT2');
+    assert.equal(tags['railway:signal:main:caption'], '2 PL;Sez. BA 450 m');
+    assert.ok(!Object.keys(Object.fromEntries(buildTags({ ...o, category: 'distant' }))).some(k => /function|caption/.test(k)));
+});
+test('cartelli', () => {
+    const sign = (id, values) => {
+        const r = buildComponentTags(COMPONENTS.cartelli.find(c => c.id === id), { direction: 'forward', side: 'left', ...values });
+        return { ...Object.fromEntries(r.tags), notes: r.notes.length };
+    };
+    const speed = sign('speed', { speeds: '140 160,180', speedArrow: 'left' });
+    assert.equal(speed['railway:signal:speed_limit'], 'IT:3R');
+    assert.equal(speed['railway:signal:speed_limit:speed'], '140;160;180');
+    assert.equal(sign('speed-distant', { speedsNext: '160', speedStripes: '2' })['railway:signal:speed_limit_distant'], 'IT:1R');
+    assert.equal(sign('board-main', { boardType: 'distance', stripes: '5' }).notes, 1);
+    assert.equal(sign('board-main', { boardType: 'normal', stripes: '5' }).notes, 0);
+    const size = sign('halt-size', { sizeNext: '150' });
+    assert.equal(size['railway:signal:stop_distant'], 'IT:HALT:SIZE');
+    assert.equal(size['railway:signal:stop'], undefined);
+    assert.equal(sign('halt-size', {}).notes, 1);
+    assert.equal(sign('route-board', { destinations: ' | Milano | Verona' })['railway:signal:route:states'], '|Milano|Verona');
+    assert.equal(sign('route-board', { destinations: 'Milano' }).notes, 1);
+    assert.equal(sign('halt-system', { system: 'IT:HALT:SCMT' })['railway:signal:stop'], 'IT:HALT:SCMT');
+    assert.deepEqual(sign('milestone', { position: '110,5' }), { railway: 'milestone', 'railway:milestone': 'IT:STD', 'railway:position': '110.5', notes: 0 });
+});
+test('gli esempi delle ISD, allegato 4', () => {
+    const check = (lamps, above, below, plan) => assert.deepEqual(planCodes({ lamps, above, below }), plan.split(' ').sort(), plan);
+    const [, , six, eleven, fifteen] = EXAMPLES;
+    check(six.lamps, six.above, six.below, 'R G V G/V R/G R/V');
+    check(eleven.lamps, eleven.above, eleven.below, 'R G/G G Gx V G/V Gx/Vx Gx./Vx. R/G R/Gx R/V');
+    check(fifteen.lamps, fifteen.above, fifteen.below, 'R G/G G Gx V G/V Gx/Vx Gx./Vx. R/G/G R/G R/Gx R/V R/G/V R/Gx/Vx R/Gx./Vx.');
+    check(['g-v'], ['x'], [], 'G Gx V');
+    check(['g-v', 'v-sp'], ['line'], [], 'G V G/V');
+    check(['g-v', 'v-sp'], ['line', 'z'], [], 'G V G/V Gx/Vx');
+    check(['g-r-v', 'g-v-sp'], ['dot', 'lambda', 'line', 'z'], [], 'R G/G G V G/V Gx/Vx');
+    check(['r-g-v', 'g-v-sp'], [], ['lambda', 'x', 'v'], 'R G V R/G R/Gx R/V');
+    check(['r-g-v', 'g-v-sp', 'v-g-sp'], ['x', 'z'], ['dot', 'lambda', 'x', 'v', 'z', 'arrow'], 'R G Gx V Gx/Vx R/G/G R/G R/Gx R/V R/Gx/Vx R/Gx./Vx.');
+});
+test('la manovra elettrica sul deviatoio ha un tag', () => {
+    const o = { type: 'simple', side: 'left', speed: '', electric: '', local: '', ref: '', parts: ['drive-notrail', 'control'] };
+    const { tags, notes } = buildSwitchTags(o);
+    assert.equal(Object.fromEntries(tags)['railway:switch:electric'], 'yes');
+    assert.equal(notes.length, 1);
+    assert.equal(Object.fromEntries(buildSwitchTags({ ...o, electric: 'no' }).tags)['railway:switch:electric'], 'no');
+});
