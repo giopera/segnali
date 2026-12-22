@@ -1,7 +1,7 @@
 // node --test test.js
 const test = require('node:test'), assert = require('node:assert');
-const { EXAMPLES, ASPECTS, SYMBOLS, COMPONENTS, FIELDS, EXTRAS } = require('./data.js');
-const { generateStates, suggestCategory, checkCategory, buildTags, buildSwitchTags, buildComponentTags } = require('./logic.js');
+const { EXAMPLES, ASPECTS, SYMBOLS, COMPONENTS, FIELDS, EXTRAS, GUIDE_ROWS } = require('./data.js');
+const { generateStates, suggestCategory, checkCategory, buildTags, buildSwitchTags, buildComponentTags, guessAspects, buildGuessTags } = require('./logic.js');
 const states = (lamps, above = [], below = []) => generateStates({ lamps, above, below }).states;
 const planCodes = e => generateStates(e).aspects.map(a => a.plan).sort();
 
@@ -150,6 +150,29 @@ test('il telefono di emergenza di un passaggio a livello', () => {
     assert.deepEqual(phone('0039 045 1234567; 800 123 456'), ['+39 045 1234567;+39 800 123 456', 0]);
     assert.deepEqual(phone('112'), ['112', 1]);
     assert.deepEqual(phone(''), [undefined, 0]);
+});
+test('la guida: dai binari agli aspetti', () => {
+    const base = { kind: 'entry', go: ['0'], next: ['0'], distance: 'normal', close: false, stub: '', lights: 0 };
+    const guess = o => guessAspects({ ...base, ...o });
+    assert.equal(guess({}).states, 'R;Y;G');
+    assert.equal(guess({ kind: 'exit', distance: 'far', next: ['60'] }).states, 'R;G');
+    assert.equal(guess({ go: ['0', '30'], next: ['0', '60'] }).states, 'R;R-Y;R-(Y-G);R-G;Y;(Y-G);G');
+    assert.equal(guess({ close: true }).states, 'R;Y;(Y);G');
+    assert.equal(guess({ distance: 'veryshort' }).states, 'R;Y-Y;G');
+    // Un avviso non è mai rosso e non mostra mai il giallo/giallo.
+    assert.equal(guess({ kind: 'distant', go: ['0', '30'], next: ['0', '30', '60', '100'], distance: 'veryshort', close: true, stub: 'both' }).states, 'Y;(Y);Y-G;(Y-G);(Y)-(G);G');
+    // Tutte le risposte insieme danno tutti gli aspetti, e ogni riga della tabella è uno di loro.
+    const all = guess({ go: ['0', '30'], next: ['0', '30', '60', '100'], close: true, stub: 'both' });
+    assert.equal(all.states, ASPECTS.map(a => a.code).join(';'));
+    assert.deepEqual([...GUIDE_ROWS.flatMap(r => r.codes), 'R'].sort(), ASPECTS.map(a => a.code).sort());
+    const two = guess({ go: ['0', '30'], next: ['0', '60'], lights: 2 });
+    assert.equal(two.states, 'R;R-Y;R-G;Y;(Y-G);G');
+    assert.equal(two.warnings.length, 1);
+    assert.deepEqual(guess({ go: ['0', '60'] }).before.map(a => a.code), ['Y', '(Y-G)', 'G']);
+    const o = { ...base, kind: 'exit', distance: 'far' }, tags = Object.fromEntries(buildGuessTags(o, guessAspects(o)));
+    assert.equal(tags['railway:signal:main:states'], 'R;G');
+    assert.equal(tags['railway:signal:main:function'], 'exit');
+    assert.ok(tags.fixme);
 });
 test('ogni componente ha un disegno, ogni cartello un gruppo', () => {
     const drawings = ['figures.js', 'signs.js'].map(f => require('node:fs').readFileSync(`${__dirname}/${f}`, 'utf8')).join('');

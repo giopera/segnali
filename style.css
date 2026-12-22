@@ -85,7 +85,7 @@ figcaption{margin-top:4px;font-size:13px;text-align:center;color:var(--soft)}
 .pole{fill:none;stroke:#6d7276;stroke-width:6}
 .stripe{stroke:#fff;stroke-width:6}
 #aspects{list-style:none;margin:0;padding:0;display:grid;gap:4px}
-#aspects button{display:flex;gap:12px;align-items:center;width:100%;padding:6px 8px;border-color:transparent;background:none;text-align:left}
+#aspects button,#aspects li>div{display:flex;gap:12px;align-items:center;width:100%;padding:6px 8px;border-color:transparent;background:none;text-align:left}
 #aspects button:hover{border-color:var(--line)}
 #aspects button[aria-pressed=true]{border-color:var(--accent);background:var(--bg)}
 #aspects svg{flex:none;width:26px}
@@ -97,6 +97,22 @@ figcaption{margin-top:4px;font-size:13px;text-align:center;color:var(--soft)}
 #warnings p{margin:12px 0 0;padding:10px 12px;border-radius:8px;background:var(--warn);font-size:14px}
 output,pre{display:block;margin:0 0 10px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:14px;overflow-wrap:anywhere;white-space:pre-wrap}
 .hint.after{margin:10px 0}
+#aspects em{font-size:12px;font-style:normal;padding:1px 6px;border-radius:6px;background:var(--warn)}
+[data-tab=guida] #plan{height:auto;padding:12px}
+#panel-guida{max-width:46em}
+#panel-guida p:not(.hint),#panel-guida li{margin:0 0 8px}
+#panel-guida ul{margin:0 0 12px;padding-left:20px}
+#guide-checks{padding-left:18px}
+.checks.column{flex-direction:column}
+details{margin-top:12px}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;font-size:14px}
+summary::before{content:"+";width:20px;font-size:18px}
+[open]>summary::before{content:"−"}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;border-top:1px solid var(--line);text-align:left;vertical-align:middle;font-weight:400}
+thead th{border:0;font-weight:600}
+td svg{display:block;width:22px;margin-bottom:4px}
+td code{white-space:nowrap;font-size:12.5px}
 footer{border-top:1px solid var(--line);padding:24px var(--g);font-size:14px;color:var(--soft)}
 footer p{margin:0 0 8px;max-width:60em}
 
