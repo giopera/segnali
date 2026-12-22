@@ -1,53 +1,92 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="it">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Signal State Generator</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Segnali ferroviari: dal piano schematico ai tag OSM</title>
+<meta name="description" content="Ricomponi un segnale ferroviario italiano come è disegnato sul piano schematico e copia gli stati e i tag per OpenStreetMap.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f1d1b'/%3E%3Ccircle cx='16' cy='10' r='5' fill='%23e5342b'/%3E%3Ccircle cx='16' cy='22' r='5' fill='%23ffc21a'/%3E%3C/svg%3E">
 <script>
-// Theme picked with the button, shared by all the *.giope.re sites. Without the cookie the system theme applies.
+// Tema scelto con il pulsante, condiviso da tutti i siti *.giope.re. Senza cookie vale quello del sistema.
 { const t = /(?:^|; )giope_theme=(light|dark)/.exec(document.cookie); if (t) document.documentElement.dataset.theme = t[1]; }
 </script>
-    <link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
-    <button id="theme" type="button" hidden></button>
-    <h1>Signal State Generator</h1>
+<header>
+  <h1>Segnali ferroviari</h1>
+  <p>Ricomponi il segnale come è disegnato sul piano schematico: la pagina scrive gli stati e i tag per OpenStreetMap.</p>
+  <button id="theme" type="button" hidden></button>
+</header>
+<main>
+<form id="form" autocomplete="off">
+  <p class="examples">Esempi: <span id="examples"></span></p>
 
-    <div class="container">
-        <div class="main-content">
-            <div class="card">
-                <h2>Configuration</h2>
-                <div class="control-group">
-                    <label for="light-count">Number of lights:</label>
-                    <select id="light-count">
-                        <option value="1">1</option>
-                        <option value="2">2</option>
-                        <option value="3">3</option>
-                    </select>
-                </div>
+  <section>
+    <h2>Luci</h2>
+    <fieldset class="segmented"><legend>Quante luci ha il segnale</legend><div id="count"></div></fieldset>
+    <div id="lamps"></div>
+  </section>
 
-                <div id="light-galleries"></div>
+  <section>
+    <h2>Simboli complementari</h2>
+    <p class="hint">Seleziona i simboli disegnati sopra e sotto il segnale. Un simbolo tratteggiato vale come uno intero: indica solo l'aspetto normale.</p>
+    <fieldset><legend>Sopra il segnale</legend><div class="tiles" id="above"></div></fieldset>
+    <fieldset><legend>Sotto il segnale</legend><div class="tiles" id="below"></div></fieldset>
+  </section>
 
-                <div class="control-group">
-                    <label>Complementary Symbols:</label>
-                    <div id="complements-container"></div>
-                </div>
-            </div>
-
-            <div class="card">
-                <h2>Generated States</h2>
-                <div class="output-container">
-                    <button id="generate-states">Generate States</button>
-                    <textarea id="output" readonly></textarea>
-                </div>
-            </div>
-        </div>
+  <section>
+    <h2>Tipo e posizione</h2>
+    <div class="fields">
+      <label>Categoria<select id="category"></select></label>
+      <label>Forma nel disegno<select id="side"><option value="left">Cerchi: a sinistra del binario</option><option value="right">Quadrati neri: a destra del binario</option></select></label>
+      <label>Il segnale vale<select id="direction"><option value="forward">Nel verso della way</option><option value="backward">Nel verso opposto alla way</option></select></label>
+      <label>Numero o sigla<input id="ref" type="text"></label>
     </div>
+    <div class="checks">
+      <label><input type="checkbox" id="tunnel"> In galleria, senza vela</label>
+      <label><input type="checkbox" id="gantry"> Su ponte segnali</label>
+    </div>
+  </section>
 
-    <script src="data.js"></script>
-    <script src="valid_aspects.js"></script>
-    <script src="script.js"></script>
+  <section id="extras-section">
+    <h2>Segnali integrativi</h2>
+    <fieldset><legend>Disegnati accanto al segnale</legend><div class="tiles" id="extras"></div></fieldset>
+    <div class="fields">
+      <label id="routes-label" hidden>Numeri mostrati dall'indicatore<input id="routes" type="text" placeholder="1;2;3"></label>
+      <label>Indicatore di velocità<select id="speed"></select></label>
+      <label>Funzione<select id="role"><option value="">Non indicata</option><option value="entry">Protezione</option><option value="exit">Partenza</option><option value="block">Blocco</option></select></label>
+      <label id="role-label" hidden>Interno o esterno<input id="role-position" type="text" list="role-positions" placeholder="INT, EST, EST1"></label>
+      <datalist id="role-positions"><option>INT</option><option>EST</option><option>EST1</option><option>EST2</option></datalist>
+    </div>
+  </section>
+</form>
+
+<aside aria-label="Risultato">
+  <div class="result">
+    <div id="preview"></div>
+    <div>
+      <h2>Aspetti</h2>
+      <ul id="aspects"></ul>
+    </div>
+  </div>
+  <div id="warnings" role="status"></div>
+  <h3>Stati</h3>
+  <output id="states"></output>
+  <button type="button" data-copy="states">Copia gli stati</button>
+  <h3>Tag</h3>
+  <pre id="tags" tabindex="0" aria-label="Tag"></pre>
+  <button type="button" class="primary" data-copy="tags">Copia tutti i tag</button>
+  <p class="hint">Si incollano così come sono in JOSM e nell'editor di testo dei tag di iD.</p>
+</aside>
+</main>
+<footer>
+  <p>Sui piani schematici G è il giallo e V il verde. In OSM Y è il giallo e G il verde. Le parentesi indicano le luci lampeggianti: <code>(Y-G)</code> insieme, <code>(Y)-(G)</code> alternate.</p>
+  <p>Fonti: <a href="https://www.segnalifs.it/sfi/it/ac/N_schematici.htm">I piani schematici</a> su segnalifs.it e <a href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Signals_in_Italy">Signals in Italy</a> sul wiki di OpenStreetMap. Codice su <a href="https://github.com/giopera/segnali">GitHub</a>.</p>
+</footer>
+<script src="data.js?v=3"></script>
+<script src="logic.js?v=3"></script>
+<script src="script.js?v=3"></script>
 <script>
 {
   const root = document.documentElement, btn = document.getElementById("theme");
@@ -57,12 +96,12 @@
   const isDark = () => root.dataset.theme ? root.dataset.theme === "dark" : system.matches;
   const draw = () => {
     btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (isDark() ? sun : moon) + "</svg>";
-    btn.title = isDark() ? "Switch to light theme" : "Switch to dark theme";
+    btn.title = isDark() ? "Passa al tema chiaro" : "Passa al tema scuro";
     btn.setAttribute("aria-label", btn.title);
   };
   btn.addEventListener("click", () => {
     const dark = !isDark(), follow = dark === system.matches;
-    // When the choice equals the system theme, the cookie is deleted and the page follows the system again.
+    // Se la scelta coincide con il tema del sistema il cookie si cancella e la pagina torna a seguirlo.
     if (follow) delete root.dataset.theme; else root.dataset.theme = dark ? "dark" : "light";
     document.cookie = "giope_theme=" + (dark ? "dark" : "light") + "; Path=/; Max-Age=" + (follow ? 0 : 31536000) +
       "; SameSite=Lax; Secure" + (/(^|[.])giope[.]re$/.test(location.hostname) ? "; Domain=giope.re" : "");

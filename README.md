@@ -1,32 +1,32 @@
-# Signal State Selector
+# Segnali ferroviari
 
-This repository contains a simple static site that helps you construct railway signal states
-in an OpenStreetMap-compatible notation. It is based on the list of signal aspects and
-complementary symbols published at https://www.segnalifs.it/sfi/it/ac/N_schematici.htm.
-A signal can have a difefrent number of lights and the state of the lights is described based on the symbol selected, which meaning can be found in the page.
+[segnali.giope.re](https://segnali.giope.re) turns the drawing of an Italian railway signal, as found on the
+*piani schematici*, into OpenStreetMap tags. The page is in Italian, static, and has no build step: open `index.html`.
 
-## How it works
+- Figures and their meaning: [I piani schematici](https://www.segnalifs.it/sfi/it/ac/N_schematici.htm)
+- Tags: [OpenRailwayMap/Signals in Italy](https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Signals_in_Italy)
 
-- Choose how many lights your signal has (1–3).
-- For each light you can select an image corresponding to the state the light can be in.
-- You can select the complementary symbols noted on the page that are also present in the image
-- After selecting how the signal looks the program will generate all the states this can be in following the OSM Italian convention.
-- The textbox at the bottom will contain the final string: states separated by `;`.
-  Within each state, different lights are joined with `-`.  Blinks are wrapped in
-  parentheses, for example `R-(Y)`.
+## How the states are worked out
 
-## Italian Convention
-    You can indicate all the possible states of the signals using the "-" to separate different lights and ";" to separate the states. Use the "R" for red, "Y" for yellow and "G" for green starting from the upper light. Use (•) for blinking and (•-•) for for blinking simultaneously and (•)-(•) for blinking alternating. (Example: "G;R-G;R-Y;R-(Y)")
+- A single steady light (`R`, `Y`, `G`) comes from the figure of the first light, which is always lit.
+- Every aspect with more lights, or with blinking ones, needs its complementary symbol above or below the signal.
+  The figure of a second light says which colours it can show, not which combinations exist.
+- With the dot above the signal (yellow over yellow), yellow alone needs the upside down V too.
+- A light that can never be off is part of every aspect.
+- A symbol that the chosen lights cannot show is left out, with a warning.
 
-## Running the site
-Just open `index.html` in any modern browser.  No build step is required.
+Letters differ between the two worlds: on the plans `G` is yellow and `V` is green, in OSM `Y` is yellow and `G` is green.
 
-The repository contains the following files:
+| | Plan | OSM |
+|---|---|---|
+| Red over yellow | `R/G` | `R-Y` |
+| Blinking yellow | `Gx` | `(Y)` |
+| Yellow and green blinking together | `Gx/Vx` | `(Y-G)` |
+| Yellow and green blinking in turn | `Gx./Vx.` | `(Y)-(G)` |
 
-- `index.html` – the main page
-- `style.css` – minimal styling
-- `script.js` – JavaScript logic for building the string and updating the preview
+## Files
 
-Feel free to enhance the list of pre‑defined complements or adapt the format if you
-need to match a specific tagging scheme.
-
+- `data.js`: figures, symbols, the 15 aspects, tag values
+- `logic.js`: from the figure to states and tags, without touching the page
+- `script.js`, `index.html`, `style.css`: the page. Raise the `?v=` numbers in `index.html` when a file changes
+- `test.js`: `node --test test.js`
