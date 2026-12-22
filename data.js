@@ -162,6 +162,10 @@ const FIELDS = {
     routes: { label: "Numeri dell'indicatore di direzione", key: 'railway:signal:route:states', clean: 'list', placeholder: '1;2;3', tags: [['railway:signal:route', 'IT:ROUTE'], ['railway:signal:route:form', 'light']] },
     crossings: { label: 'Quanti passaggi a livello protegge', key: 'railway:signal:crossing:protected_crossings', clean: 'number' },
     lcRef: { label: 'Numero del passaggio a livello', key: 'railway:ref', placeholder: '1' },
+    emergencyPhone: {
+        label: 'Telefono di emergenza sul cartello', key: 'emergency:phone', clean: 'phone', type: 'tel', placeholder: '045 123 4567',
+        note: v => v.split(';').some(n => /^\d{2,4}$/.test(n)) ? 'I numeri unici come il 112 non vanno in emergency:phone: scrivi solo il numero indicato per questo passaggio a livello.' : ''
+    },
     paipl: { label: 'Con PAI-PL, che rileva gli ostacoli', check: true, tags: [['crossing:supervision', 'automatic']] },
     track: { label: 'Numero del binario', key: 'railway:track_ref' },
     usage: { label: 'Linea', key: 'usage', options: [['main', 'Principale'], ['branch', 'Secondaria']] },
@@ -267,13 +271,13 @@ const COMPONENTS = {
             { id: 'pedal', text: 'Pedale', info: 'Avverte del passaggio di un treno in un punto del binario.', fields: ['pedal'], none: 'Per i pedali non c\'è un tag documentato: qui c\'è solo la figura.' }
         ]),
         ...group('Passaggi a livello', [
-            { id: 'lc-local', text: 'PL manovrato sul posto', tags: [...LEVEL_CROSSING, ['crossing:activation', 'local']], fields: ['lcRef', 'km'] },
-            { id: 'lc-wire', text: 'PL, manovra a filo', tags: LEVEL_CROSSING, fields: ['lcRef', 'km'] },
-            { id: 'lc-wire2', text: 'PL, manovra a doppio filo', tags: LEVEL_CROSSING, fields: ['lcRef', 'km'] },
-            { id: 'lc-electric', text: 'PL, manovra elettrica', tags: LEVEL_CROSSING, fields: ['lcRef', 'km', 'paipl'] },
-            { id: 'lc-lights', text: 'PL elettrico con segnali stradali', tags: [...LEVEL_CROSSING, ['crossing:light', 'yes']], fields: ['lcRef', 'km', 'paipl'] },
-            { id: 'lc-tv', text: 'PL elettrico con televisione', tags: [...LEVEL_CROSSING, ['crossing:supervision', 'camera']], fields: ['lcRef', 'km'] },
-            { id: 'lc-four', text: 'PL a quattro semibarriere, con segnali stradali', info: 'Quattro bracci, due in entrata e due in uscita. Le punte accanto alle manovre sono i segnali luminosi stradali.', tags: [['railway', 'level_crossing'], ['crossing:barrier', 'double_half'], ['crossing:light', 'yes']], fields: ['lcRef', 'km', 'paipl'] }
+            { id: 'lc-local', text: 'PL manovrato sul posto', tags: [...LEVEL_CROSSING, ['crossing:activation', 'local']], fields: ['lcRef', 'km', 'emergencyPhone'] },
+            { id: 'lc-wire', text: 'PL, manovra a filo', tags: LEVEL_CROSSING, fields: ['lcRef', 'km', 'emergencyPhone'] },
+            { id: 'lc-wire2', text: 'PL, manovra a doppio filo', tags: LEVEL_CROSSING, fields: ['lcRef', 'km', 'emergencyPhone'] },
+            { id: 'lc-electric', text: 'PL, manovra elettrica', tags: LEVEL_CROSSING, fields: ['lcRef', 'km', 'emergencyPhone', 'paipl'] },
+            { id: 'lc-lights', text: 'PL elettrico con segnali stradali', tags: [...LEVEL_CROSSING, ['crossing:light', 'yes']], fields: ['lcRef', 'km', 'emergencyPhone', 'paipl'] },
+            { id: 'lc-tv', text: 'PL elettrico con televisione', tags: [...LEVEL_CROSSING, ['crossing:supervision', 'camera']], fields: ['lcRef', 'km', 'emergencyPhone'] },
+            { id: 'lc-four', text: 'PL a quattro semibarriere, con segnali stradali', info: 'Quattro bracci, due in entrata e due in uscita. Le punte accanto alle manovre sono i segnali luminosi stradali.', tags: [['railway', 'level_crossing'], ['crossing:barrier', 'double_half'], ['crossing:light', 'yes']], fields: ['lcRef', 'km', 'emergencyPhone', 'paipl'] }
         ]).map(c => ({ where: 'Sul nodo tra binario e strada', ...c })),
         ...group('Apparecchiature', [
             { id: 'keybox', text: 'Unità bloccabile o trasmettichiave', info: 'Custodisce la chiave che sblocca la manovra a mano o il fermadeviatoio. La sigla e il numero della chiave sono scritti sul piano.', fields: ['keyboxName', 'keys'], none: 'Per questo dispositivo non c\'è un tag documentato: qui c\'è solo la figura.' },

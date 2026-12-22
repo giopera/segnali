@@ -141,6 +141,16 @@ test('i simboli aggiunti ai deviatoi e ai passaggi a livello', () => {
     const four = Object.fromEntries(buildComponentTags(COMPONENTS.impianti.find(c => c.id === 'lc-four'), { lcRef: '1', km: '15+068', paipl: true }).tags);
     assert.deepEqual(four, { railway: 'level_crossing', 'crossing:barrier': 'double_half', 'crossing:light': 'yes', 'railway:ref': '1', 'railway:position:exact': '15.068', 'crossing:supervision': 'automatic' });
 });
+test('il telefono di emergenza di un passaggio a livello', () => {
+    const crossings = COMPONENTS.impianti.filter(c => c.id.startsWith('lc-'));
+    const phone = v => { const { tags, notes } = buildComponentTags(crossings[0], { emergencyPhone: v }); return [Object.fromEntries(tags)['emergency:phone'], notes.length]; };
+    assert.ok(crossings.every(c => c.fields.includes('emergencyPhone')));
+    assert.deepEqual(phone('045/123 4567'), ['+39 045 123 4567', 0]);
+    assert.deepEqual(phone('+39 045 1234567'), ['+39 045 1234567', 0]);
+    assert.deepEqual(phone('0039 045 1234567; 800 123 456'), ['+39 045 1234567;+39 800 123 456', 0]);
+    assert.deepEqual(phone('112'), ['112', 1]);
+    assert.deepEqual(phone(''), [undefined, 0]);
+});
 test('ogni componente ha un disegno, ogni cartello un gruppo', () => {
     const drawings = ['figures.js', 'signs.js'].map(f => require('node:fs').readFileSync(`${__dirname}/${f}`, 'utf8')).join('');
     const ids = Object.values(COMPONENTS).flat().map(c => c.id);

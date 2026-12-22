@@ -90,6 +90,9 @@ const CLEAN = {
     number: s => CLEAN.text(s).replace(/\D/g, ''),
     models: s => CLEAN.text(s).split(/\s*[,;]\s*/).filter(Boolean).join(';'),
     panel: s => CLEAN.text(s).split('|').map(x => x.trim()).join('|').replace(/^\|*$/, ''),
+    // Formato internazionale: senza prefisso il numero è italiano. I numeri unici come il 112 restano così.
+    phone: s => CLEAN.text(s).split(/[,;]/).map(n => n.replace(/[^\d+]+/g, ' ').trim().replace(/^00\s*/, '+'))
+        .filter(n => /\d/.test(n)).map(n => /^\+|^\d{2,4}$/.test(n) ? n : `+39 ${n}`).join(';'),
     // 123+456 e 123,456 diventano 123.456
     km: s => CLEAN.text(s).replace(/^(\d+)\s*[+,]\s*(\d+)$/, '$1.$2')
 };
@@ -166,7 +169,8 @@ function buildComponentTags(component, values) {
         tags.push(...(field.tags || []));
         if (field.key) tags.push([field.key, value]);
     }
-    return { tags, notes: component.notes ? component.notes(clean) : [] };
+    const notes = component.fields.map(id => FIELDS[id].note && clean[id] && FIELDS[id].note(clean[id])).filter(Boolean);
+    return { tags, notes: [...(component.notes ? component.notes(clean) : []), ...notes] };
 }
 
 if (typeof module !== 'undefined') module.exports = { lampsFor, generateStates, suggestCategory, checkCategory, buildTags, buildSwitchTags, buildComponentTags };

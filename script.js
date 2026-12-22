@@ -120,7 +120,7 @@ function renderFields(tab) {
         const f = FIELDS[id];
         if (f.check) return `<label class="check"><input type="checkbox" name="${id}"> ${f.label}</label>`;
         if (f.options) return `<label>${f.label}<select name="${id}">${f.options.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>`;
-        return `<label>${f.label}<input type="text" name="${id}" placeholder="${f.placeholder || ''}"></label>`;
+        return `<label>${f.label}<input type="${f.type || 'text'}" name="${id}" placeholder="${f.placeholder || ''}"></label>`;
     }).join('') + (component.group ? '<button type="button" class="jump">Mostra disegno e tag</button>' : '');
     // Nelle schede con più gruppi la descrizione e i campi stanno sotto il gruppo del cartello scelto.
     if (component.group) $(`${tab}-tiles`).querySelector(`[data-group="${component.group}"]`).append($(`${tab}-info`), box);
