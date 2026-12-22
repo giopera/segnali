@@ -28,16 +28,17 @@ Letters differ between the two worlds: on the plans `G` is yellow and `V` is gre
 
 ## Tabs
 
-Each tab has its own address: `#segnali`, `#deviatoi`, `#manovra`, `#impianti`, `#cartelli`. A figure with no documented tag can be
+Each tab has its own address: `#segnali`, `#deviatoi`, `#manovra`, `#impianti`, `#cartelli`, `#trazione`. A figure with no documented tag can be
 added to the drawing, but the page says so and writes nothing for it. To add a simple component, add an entry to
-`COMPONENTS` in `data.js` and its drawing to `COMPONENT_ART` in `figures.js`; a
-drawing can be a function of the field values. The signs are our own drawings: the icons of
+`COMPONENTS` in `data.js` and its drawing to `COMPONENT_ART` in `figures.js`, or in `signs.js` for a sign; a
+drawing can be a function of the field values. The signs are our own drawings, after the figures of the *Regolamento sui Segnali*; the icons of
 [OpenRailwayMap-vector](https://github.com/hiddewie/OpenRailwayMap-vector) (GPL-3.0-or-later) were used as a visual reference, no file was copied.
 
 ## Files
 
 - `data.js`: figures, symbols, the 15 aspects, tag values
-- `figures.js`: every drawing, as on the plan and as on the ground
+- `figures.js`: the drawings of the plan and the light signal as on the ground
+- `signs.js`: the signs, and the other signals as on the ground
 - `logic.js`: from the figure to states and tags, without touching the page
 - `script.js`, `index.html`, `style.css`: the page. Raise the `?v=` numbers in `index.html` when a file changes
 - `test.js`: `node --test test.js`

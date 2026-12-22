@@ -73,22 +73,36 @@ function indicator(letters) {
     return `<path d="M-11-11H11V11H-11ZM-11-11 11 11M11-11-11 11" fill="#fff" stroke="#000" stroke-width="2"/><path d="M-14 9h${-half}" stroke="#000" stroke-width="1.4"/><text x="${-14 - half / 2}" y="6" text-anchor="middle" font-size="${size}" font-weight="700">${label}</text>`;
 }
 
+// Le lettere luminose sono fatte di punti, cinque colonne per sette righe.
+const DOTS = {
+    P: '11110 10001 10001 11110 10000 10000 10000', D: '11110 10001 10001 10001 10001 10001 11110', A: '00100 01010 10001 10001 11111 10001 10001',
+    X: '10001 10001 01010 00100 01010 10001 10001', I: '01110 00100 00100 00100 00100 00100 01110',
+    0: '01110 10001 10001 10001 10001 10001 01110', 1: '00100 01100 00100 00100 00100 00100 01110', 2: '01110 10001 00001 00110 01000 10000 11111',
+    3: '11110 00001 00001 01110 00001 00001 11110', 4: '00010 00110 01010 10010 11111 00010 00010', 5: '11111 10000 11110 00001 00001 10001 01110',
+    6: '01110 10000 11110 10001 10001 10001 01110', 7: '11111 00001 00010 00100 01000 01000 01000', 8: '01110 10001 10001 01110 10001 10001 01110', 9: '01110 10001 10001 10001 01111 00001 01110'
+};
+const dots = (letter, on = '#fffbd0') => `<path d="M-13-16.5H13V16.5H-13Z" fill="#111" stroke="#fff" stroke-width="1"/><g fill="${on}">` + DOTS[letter].split(' ').flatMap((row, y) =>
+    [...row].map((dot, x) => dot === '1' ? `<circle cx="${((x - 2) * 4.1).toFixed(1)}" cy="${((y - 3) * 4.1).toFixed(1)}" r="1.6"/>` : '')).join('') + '</g>';
+
 // Come sul terreno. lit dice se è acceso con l'aspetto mostrato.
 function fieldExtra(id, lit = true, number = '') {
-    const extra = EXTRAS.find(e => e.id === id), on = lit ? '#fff' : '#3a3a3a';
-    const box = '<path d="M-15-15H15V15H-15Z" fill="#111" stroke="#fff" stroke-width="1.5"/>';
-    // Le strisce del rappel sono file di punti luminosi.
-    const strip = `stroke="${on}" stroke-width="4" stroke-dasharray="2.6 1.2"`;
+    const extra = EXTRAS.find(e => e.id === id), on = lit ? '#fff' : '#3a3a3a', points = lit ? undefined : '#3a3a3a';
+    const box = '<path d="M-14-15H14V15H-14Z" fill="#111" stroke="#fff" stroke-width="1"/>', blinking = art => extra.blink ? `<g class="blink">${art}</g>` : art;
     switch (id) {
-        case 'arrow': return `${box}<g stroke="${on}" fill="${on}">${ARROW}</g>`;
-        case 'ava': case 'avv': case 'avv2':
-            return `<path d="M-19-10H19V10H-19Z" fill="#111" stroke="#fff" stroke-width="1.5"/><g fill="${!lit ? '#3a3a3a' : id === 'ava' ? '#4aa3ff' : '#fff'}"><circle cx="-9" r="5.5"/><circle cx="9" r="5.5"/></g>`;
-        case 'tri30': case 'tri60': return planExtra(id);
-        case 'rap1': return `${box}<path d="M-11 0H12" ${strip}/>`;
-        case 'rap2': return `${box}<path d="M-11-8H12M-11 8H12" ${strip}/>`;
-        case 'p': return `<path d="M-14-14H14V14H-14Z" fill="#fff" stroke="#000" stroke-width="2"/>${text('P', 21)}`;
-        case 'i': return box + text((number || '1').slice(0, 2), 20, on);
-        default: return `${box}<g${extra.blink ? ' class="blink"' : ''}>${text(extra.letter, 20, on)}</g>`;
+        case 'arrow': return `<path d="M-15-15H15V15H-15Z" fill="#111" stroke="#fff" stroke-width="1.5"/><g stroke="${on}" fill="${on}">${ARROW}</g>`;
+        // Avanzamento: due luci bianche in una custodia nera. Avvio: due luci blu.
+        case 'ava': return `<path d="M-12-9H12Q19-9 19 0T12 9H-12Q-19 9-19 0T-12-9Z" fill="#23262a" stroke="#8b8f92"/><g fill="${lit ? '#fffbd0' : '#4b4f53'}"><circle cx="-8.5" r="6"/><circle cx="8.5" r="6"/></g>`;
+        case 'avv': case 'avv2': return `<g fill="${lit ? '#2346d8' : '#4b4f53'}" stroke="#111" stroke-width="2.4"><circle cx="-9.5" r="8"/><circle cx="9.5" r="8"/></g>`;
+        case 'tri30': case 'tri60': return `<path d="M-15-13H15L0 14Z" fill="#fff" stroke="#111" stroke-width="4.5"/>${id === 'tri60' ? text('60', 11, '#111', -2) : ''}`;
+        case 'rap1': return `${box}<path d="M-9 0H9" stroke="${on}" stroke-width="3.5"/>`;
+        case 'rap2': return `${box}<path d="M-9-6H9M-9 6H9" stroke="${on}" stroke-width="3.5"/>`;
+        case 'p': return `<path d="M-14-14H14V14H-14Z" fill="#fff" stroke="#111"/>${text('P', 21)}`;
+        case 'i': {
+            const shown = (number || 'I').toUpperCase();
+            return DOTS[shown] ? dots(shown, points) : box + text(shown.slice(0, 2), 18, on);
+        }
+        case 'la': case 'laf': return `<path d="M-12-16.5H12V16.5H-12Z" fill="#111" stroke="#fff"/>` + blinking(`<path d="M-9 14-2-14H2L9 14H5L0-7-5 14Z" fill="${on}"/>`);
+        default: return DOTS[extra.letter] ? (extra.blink ? '<path d="M-13-16.5H13V16.5H-13Z" fill="#111"/>' : '') + blinking(dots(extra.letter, points)) : box + blinking(text(extra.letter, 22, on));
     }
 }
 
@@ -100,6 +114,18 @@ function extraRows(extras, speed) {
     for (let i = 0; i < letters.length; i += 2) rows.push(letters.slice(i, i + 2));
     for (const id of ['i', 'ava', 'avv', 'avv2']) if (has(id)) rows.push([id]);
     return rows;
+}
+// Sul terreno la P sta subito sotto le vele, poi le luci ausiliarie e le lettere.
+function fieldRows(extras, speed) {
+    const rows = extraRows(extras.filter(id => id !== 'p'), speed), lights = row => row[0].startsWith('av');
+    return [...rows.filter(lights), ...rows.filter(row => !lights(row))];
+}
+// La tabella P porta la progressiva in rosso e, sotto, il numero di passaggi a livello protetti.
+function permissivePlate(km, crossings) {
+    const h = crossings ? 44 : 27;
+    return [h, `<path d="M-20 ${-h / 2}H20V${h / 2}H-20Z" fill="#fff" stroke="#111"/><g transform="translate(-11 ${-h / 2 + 13})">${text('P', 23)}</g>` +
+        (km ? `<text x="18.5" y="${-h / 2 + 19}" text-anchor="end" font-size="${Math.min(5, 34 / (km.length + 3)).toFixed(1)}" font-weight="700" fill="#d3202a">km ${escape(km.replace('.', '+'))}</text>` : '') +
+        (crossings ? `<g transform="translate(0 ${h / 2 - 10})">${text(crossings, Math.min(17, 60 / crossings.length))}</g>` : '')];
 }
 // Sul piano le lettere luminose e la direzione stanno in un solo indicatore.
 function planRows(extras, speed) {
@@ -113,15 +139,16 @@ const drawRow = (row, y, draw) => row.map((id, i) =>
 
 // Le tabelle sul palo, centrate in 0,0. EST. e INT. sono quasi quadrate, con il numero su una seconda riga.
 const lineText = (s, size, y = 0, weight = 600) => `<text y="${y + size * 0.36}" text-anchor="middle" font-size="${size}" font-weight="${weight}">${escape(s)}</text>`;
-const plateBack = (w, h, fill) => `<path d="M${-w / 2} ${-h / 2}h${w}v${h}h${-w}Z" fill="${fill}" stroke="#222" stroke-width="1.8"/>`;
+const plateBack = (w, h, fill, edge = 1.8) => `<path d="M${-w / 2} ${-h / 2}h${w}v${h}h${-w}Z" fill="${fill}" stroke="#141412" stroke-width="${edge}"/>`;
 function rolePlate(role, position) {
-    const [, name, n] = /^(EST|INT)\s*(\d*)$/.exec(position), fill = role === 'entry' ? '#eaa61c' : '#f4f3ee';
-    return plateBack(36, 32, fill) + (n ? lineText(`${name}.`, 13, -7) + lineText(`N° ${n}`, 13, 8) : lineText(`${name}.`, 13));
+    const [, name, n] = /^(EST|INT)\s*(\d*)$/.exec(position), fill = role === 'entry' ? '#f5e211' : '#fff';
+    return plateBack(37, 30, fill, 2.6) + (n ? lineText(`${name}.`, 13, -6, 800) + lineText(`N° ${n}`, 13, 7, 800) : lineText(`${name}.`, 14, 0, 800));
 }
 // Le altre scritte sono nere su bianco. Il numero dei passaggi a livello è più piccolo di PL.
 function plate(s) {
     const pl = /^(\d+)\s*PL$/i.exec(s);
-    if (pl) return plateBack(38, 24, '#fff') + `<text x="17" y="8" text-anchor="end" font-size="21" font-weight="800"><tspan font-size="14">${pl[1]}</tspan>PL</text>`;
+    if (pl) return plateBack(38, 22, '#fff', 1) + `<text x="17" y="8" text-anchor="end" font-size="21" font-weight="800"><tspan font-size="15">${pl[1]}</tspan>PL</text>`;
+    if (s === 'RIP.') return plateBack(37, 25, '#fff', 2.2) + lineText(s, 14, 0, 800);
     const size = Math.min(15, 104 / s.length);
     return plateBack(Math.max(28, s.length * size * 0.68 + 8), 20, '#fff') + lineText(s, size, 0, 700);
 }
@@ -181,7 +208,7 @@ function drawBoards(aspect, { count, side, tunnel }, y = 0) {
         const blinks = n >= 0 && aspect.code.includes('(') && color !== 'R';
         const board = tunnel ? '<circle r="12" fill="#111"/>'
             : side === 'right' ? '<path d="M-20-20H20V20H-20Z" class="board"/>' : '<circle r="20" class="board"/>';
-        s += `<g transform="translate(0 ${y + 21})">${board}<circle r="8" fill="#3a3a3a"/>`;
+        s += `<g transform="translate(0 ${y + 21})">${board}<circle r="8" fill="#3a3a3a" stroke="#fff" stroke-width="1.6"/>`;
         if (n >= 0) s += `<circle r="8" fill="${LIGHT[color]}"${blinks ? ` class="blink${alternate && next++ ? ' second' : ''}"` : ''}/>`;
         s += '</g>';
     }
@@ -212,15 +239,20 @@ function drawField(aspect, o) {
     const role = o.position && rolePlate(o.role, o.position);
     if (role && o.gantry) s += `<g transform="translate(42 ${y + 34})">${role}</g>`;
     y += o.count * 42;
-    for (const row of extraRows(o.extras, o.speed)) {
+    const plates = [...(o.category === 'main_repeated' ? ['RIP.'] : []), ...(o.caption ? o.caption.split(';') : [])];
+    if (o.extras.includes('p')) {
+        const pl = plates.findIndex(s => /^\d*\s*PL$/i.test(s)), [h, art] = permissivePlate(CLEAN.km(o.km), pl < 0 ? '' : plates.splice(pl, 1)[0].replace(' ', ''));
+        s += `<g transform="translate(0 ${y + 3 + h / 2})">${art}</g>`;
+        y += h + 3;
+    }
+    for (const row of fieldRows(o.extras, o.speed)) {
         // Rappel solo con una riduzione di velocità, avvio e avanzamento solo con il rosso.
         const lit = id => id.startsWith('rap') ? aspect.lights[0] === 'R' && !stop : id.startsWith('av') ? stop : id === 'i' ? !stop : true;
         s += drawRow(row, y + 19, id => fieldExtra(id, lit(id), o.number));
         y += 36;
     }
-    const plates = [...(o.category === 'main_repeated' ? ['RIP.'] : []), ...(o.caption ? o.caption.split(';') : [])].map(s => plate(s));
     for (const p of plates) {
-        s += `<g transform="translate(0 ${y + 15})">${p}</g>`;
+        s += `<g transform="translate(0 ${y + 15})">${plate(p)}</g>`;
         y += 27;
     }
     if (role && !o.gantry) {
@@ -361,125 +393,3 @@ const COMPONENT_ART = {
     'lc-tv': crossing(DRIVE('#000') + '<circle cx="17" r="2.6"/>', '<path d="M38 32H62V48H38Z" fill="#fff"/>' + `<g transform="translate(50 40)">${text('TV', 17)}</g>`),
     gate: line('M0 40H100') + line('M70 8H42V72H70') + '<path d="M70 8Q68 32 46 40 68 48 70 72" fill="none" stroke="#000" stroke-width="3" stroke-dasharray="6 4"/>'
 };
-
-// ---- Cartelli, come sono sul terreno ----
-// L'aspetto segue le icone di OpenRailwayMap-vector e le descrizioni di segnalifs.it; i disegni sono fatti qui.
-
-const box = (x, y, w, h, fill = '#111', stroke = '#fff') => `<path d="M${x} ${y}h${w}v${h}h${-w}Z" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/>`;
-const at = (x, y, art) => `<g transform="translate(${x} ${y})">${art}</g>`;
-const fit = (s, width, max, fill) => text(s, Math.min(max, width / Math.max(1, String(s).length) / 0.6), fill);
-const RED = '#d3202a', YELLOW = '#ffd21f', POLE = '<path d="M50 30V80" class="pole"/>';
-// La freccia o i triangoli puntano verso il binario.
-const toTrack = v => v.side === 'right' ? -1 : 1;
-
-function board(v, slant, middle = '') {
-    const n = Number(v.stripes) || 3, w = 22, h = 72, step = Math.min(13, (slant ? h - 12 : h) / n), thick = step * 0.5;
-    let s = '';
-    for (let i = 0; i < n; i++) {
-        const y = 40 + (i - (n - 1) / 2) * step, d = slant ? 6 : 0;
-        s += `<path d="M39 ${y + d - thick / 2}L61 ${y - d - thick / 2}V${y - d + thick / 2}L39 ${y + d + thick / 2}Z" fill="#fff"/>`;
-    }
-    return box(39, 4, w, h) + s + middle + box(39, 4, w, h, 'none', '#111');
-}
-function triangleBoard(v, back, front) {
-    const dir = toTrack(v), marks = v.triangles === '2' ? [20, 60] : [40];
-    return box(39, 4, 22, 72, back, '#111') + marks.map(y => at(50, y, `<path d="M${-7 * dir}-9 ${8 * dir} 0 ${-7 * dir} 9Z" fill="${front}"/>`)).join('');
-}
-const marker = (v, back, front, edge) => POLE + box(24, 8, 52, 52, back, edge) + at(50, 34, `<g transform="scale(${toTrack(v)} 1)">${front}</g>`);
-
-// Un riquadro nero per ogni rango, uno sotto l'altro; sotto, le strisce dell'avviso.
-function speedSign(list, arrow, stripes) {
-    const speeds = (list || '160').split(';').slice(0, 3), foot = stripes ? 18 : 0, h = Math.min(30, (76 - foot) / speeds.length);
-    let y = (80 - h * speeds.length - foot) / 2, s = POLE;
-    for (const speed of speeds) {
-        s += box(18, y, 64, h) + at(50, y + h / 2, fit(speed, 56, h * 0.85, '#fff'));
-        y += h;
-    }
-    if (stripes) s += slashes(y, foot, stripes);
-    if (arrow) s += at(arrow === 'left' ? 9 : 91, 40, `<path d="M${arrow === 'left' ? '-7 0 6-8V8' : '7 0-6-8V8'}Z" fill="#111"/>`);
-    return s;
-}
-const slashes = (y, h, n) => box(18, y, 64, h) + (n === '2' ? [34, 62] : [50]).map(x => `<path d="M${x - 12} ${y + h - 2}L${x + 12} ${y + 2}" stroke="#fff" stroke-width="4"/>`).join('');
-const haltSign = y => box(18, y, 64, 34) + `<path d="M50 ${y}v34" stroke="#fff" stroke-width="9"/>`;
-
-// Cartelli affiancati: rosso dove ci si ferma, giallo per l'avviso.
-function sizeSign(v) {
-    const signs = [...(v.size ? [[v.size, RED, '#fff']] : []), ...(v.sizeNext || '').split(';').filter(Boolean).slice(0, 3).map(s => [s, YELLOW, '#000'])];
-    if (!signs.length) signs.push(['250', RED, '#fff']);
-    const w = Math.min(44, 96 / signs.length), left = 50 - w * signs.length / 2;
-    return POLE + signs.map(([s, back, ink], i) => box(left + i * w, 18, w, 36, back, '#111') + at(left + (i + 0.5) * w, 36, fit(s, w - 6, 22, ink))).join('');
-}
-function carsSign(v) {
-    const next = (v.carsNext || '').split(';').filter(Boolean), empty = !v.cars && !next.length;
-    // In senso orario dal riquadro in basso a sinistra.
-    return POLE + [[20, 38], [20, 6], [52, 6], [52, 38]].map(([x, y], i) => {
-        const s = i ? next[i - 1] || '' : v.cars || (empty ? '8' : '');
-        return box(x, y, 32, 32, !s ? '#fff' : i ? YELLOW : RED, '#111') + at(x + 16, y + 16, fit(s, 28, 20, i ? '#000' : '#fff'));
-    }).join('');
-}
-function routeBoard(v) {
-    const names = (v.destinations || '|Milano|Verona').split('|'), five = names.length > 3;
-    const turns = five ? [-90, -45, 0, 45, 90] : [-45, 0, 45];
-    return box(3, 6, 94, 68) + names.slice(0, turns.length).map((name, i) => {
-        if (!name) return '';
-        const [x, y] = five ? [[20, 67], [24, 20], [50, 13], [76, 20], [80, 67]][i] : [[22, 24], [50, 14], [78, 24]][i];
-        return `<g transform="translate(50 ${five ? 54 : 62}) rotate(${turns[i]})"><path d="M0-4V-22" stroke="#fff" stroke-width="4"/><path d="M0-32-6-20H6Z" fill="#fff"/></g>` + at(x, y, fit(name, 28, 9, '#fff'));
-    }).join('');
-}
-const exitSign = (name, dash) => POLE + box(18, 6, 64, 64, '#fff', '#111') + `<circle cx="50" cy="38" r="27" fill="none" stroke="#111" stroke-width="4"${dash ? ' stroke-dasharray="9 6"' : ''}/>` + at(50, 38, fit(name || 'Nome', 44, 13));
-// Cartelli di cui non c'è un riferimento: una targa neutra con il nome.
-const nameplate = rows => POLE + '<path d="M8 18H92V56H8Z" fill="#fff" stroke="#555" stroke-width="1.6" stroke-dasharray="5 3"/>' + rows.map((s, i) => at(50, 37 + (i - (rows.length - 1) / 2) * 15, fit(s, 78, 14))).join('');
-const splitKm = v => (v.position || v.km || '110.5').split('.');
-
-Object.assign(COMPONENT_ART, {
-    'board-main': v => board(v, true),
-    'board-distant': v => board(v, false),
-    'board-permissive': v => board(v, true, `<path d="M50 4V76" stroke="${YELLOW}" stroke-width="4"/>`),
-    'board-pl': () => box(39, 4, 22, 72, '#111', '#111') + `<path d="M39 4h11v18h-11ZM50 22h11v18h-11ZM39 40h11v18h-11ZM50 58h11v18h-11Z" fill="${YELLOW}"/>`,
-    'board-stop': v => triangleBoard(v, '#111', '#fff'),
-    'board-location': v => triangleBoard(v, '#fff', '#111'),
-    speed: v => speedSign(v.speeds, v.speedArrow),
-    'speed-distant': v => speedSign(v.speedsNext, v.speedArrowNext, v.speedStripes || '1'),
-    'speed-depot': v => nameplate(['Velocità Max', `km/h ${v.speedDepot || '30'}`]),
-    halt: () => POLE + haltSign(18),
-    'halt-distant': v => POLE + haltSign(8) + slashes(42, 18, v.haltStripes || '1'),
-    'halt-size': sizeSign,
-    'halt-cars': carsSign,
-    'halt-model': v => {
-        const models = (v.model || 'ETR 500').split(';').slice(0, 3);
-        return POLE + box(12, 14, 76, 46, RED) + models.map((s, i) => at(50, 37 + (i - (models.length - 1) / 2) * 14, fit(s, 70, models.length > 1 ? 13 : 18, '#fff'))).join('');
-    },
-    'halt-system': v => nameplate([v.system === 'IT:HALT:SCC' ? 'SCC' : 'SCMT']),
-    'route-board': routeBoard,
-    'pl-sign': () => POLE + box(18, 12, 64, 44, '#fff', '#111') + at(50, 34, text('PL', 32)),
-    milestone: v => {
-        const [km, rest] = splitKm(v);
-        return '<path d="M28 76V26Q28 6 50 6T72 26V76Z" fill="#fff" stroke="#111" stroke-width="2"/>' + at(50, 34, fit(km, 38, 22)) + (rest ? at(50, 58, fit(rest, 34, 15)) : '');
-    },
-    'milestone-av': v => {
-        const [km, rest = '0'] = splitKm(v);
-        return POLE + box(24, 6, 52, 32, '#fff', '#111') + at(50, 22, fit(km, 46, 22)) + box(24, 38, 52, 26, '#fff', '#111') + at(50, 51, fit(rest[0], 46, 18));
-    },
-    exit: v => exitSign(v.exit),
-    'exit-distant': v => exitSign(v.exitNext, true),
-    summit: () => nameplate(['Culmine']),
-    rocks: () => nameplate(['Caduta massi']),
-    torches: () => nameplate(['Torce']),
-    'etcs-stop': v => marker(v, '#0b4ea2', `<path d="M-18-9H2V-20L20 0 2 20V9H-18Z" fill="${YELLOW}"/>`, '#fff'),
-    'etcs-location': v => marker(v, '#fff', '<path d="M-18-9H2V-20L20 0 2 20V9H-18Z"/>', '#111')
-});
-// Come si vedono sul terreno i componenti che sul piano hanno una figura diversa.
-const lamp = (x, y, color, r = 5) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${color || '#3a3a3a'}"/>`;
-const plates = v => at(50, 72, plate(v.crossings ? `${v.crossings} PL` : 'PL'));
-const FIELD_ART = {
-    pl: v => '<path d="M50 40V110" class="pole"/><path d="M24 4H76V52H24Z" fill="#23262a" stroke="#f2ab10" stroke-width="5"/>' + lamp(50, 14) + lamp(50, 26) + [36, 50, 64].map(x => lamp(x, 41, LIGHT.R)).join('') + plates(v),
-    'pl-distant': v => '<path d="M50 40V110" class="pole"/><path d="M38 4H62L78 32V52H22V32Z" fill="#23262a" stroke="#f2ab10" stroke-width="5"/>' + lamp(50, 14) + lamp(50, 26) + [36, 50, 64].map(x => lamp(x, 41, LIGHT.Y)).join('') + plates(v),
-    'low-light': v => '<path d="M28 84V50Q28 34 44 34H54Q72 40 72 58V84Z" fill="#23262a"/>' + lamp(41, 66, '#ffe9a8', 8) + lamp(60, 66, '#ffe9a8', 8) + '<path d="M26 84H74V108H26Z" fill="#a9aba8"/>' + (v.ref ? `<path d="M36 88H64V102H36Z" fill="#eaa61c"/>${at(50, 95, fit(v.ref, 24, 12))}` : ''),
-    high: () => '<path d="M50 50V110" class="pole"/><path d="M18 34 34 6H66L82 34 66 62H34Z" fill="#111" stroke="#fff" stroke-width="2.5"/>' + [34, 45, 56, 67].map(x => lamp(x, 34, '#fff', 4)).join(''),
-    'start-high': () => '<path d="M50 50V110" class="pole"/><path d="M35 6H65V60H35Z" fill="#111" stroke="#fff" stroke-width="1.6"/>' + lamp(50, 20, '#fff', 8) + lamp(50, 45, '#fff', 8),
-    'start-low': () => '<path d="M35 52H65V106H35Z" fill="#111" stroke="#fff" stroke-width="1.6"/>' + lamp(50, 66, '#fff', 8) + lamp(50, 91, '#fff', 8)
-};
-function componentArt(id, values = {}) {
-    const art = COMPONENT_ART[id];
-    return typeof art === 'function' ? art(values) : art;
-}
