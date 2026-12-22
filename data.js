@@ -173,7 +173,7 @@ const SWITCH_PARTS = [
     { id: 'indicator', group: 'Segnali da deviatoio', text: 'Indicatore, inglese doppio' },
     { id: 'sid', group: 'Segnali da deviatoio', text: 'Indicatore luminoso SID TM32' },
     { id: 'heavy', group: 'Armamento, riscaldamento e limiti', text: 'Armamento pesante' },
-    { id: 'heating', group: 'Armamento, riscaldamento e limiti', text: 'Riscaldamento', tags: [['railway:switch:heated', 'yes']], note: 'Lo zigzag del riscaldamento non è tra le figure delle ISD: controlla la legenda del piano prima di usare railway:switch:heated.' },
+    { id: 'heating', group: 'Armamento, riscaldamento e limiti', text: 'Riscaldamento', tags: [['railway:switch:heated', 'yes']] },
     { id: 'limit', group: 'Armamento, riscaldamento e limiti', text: 'Traversa limite' },
     { id: 'limit-neg', group: 'Armamento, riscaldamento e limiti', text: 'Traversa limite negativa', note: 'Il giunto isolante del circuito di binario va su un nodo a parte: railway=vacancy_detection con railway:vacancy_detection=insulated_rail_joint.' }
 ];

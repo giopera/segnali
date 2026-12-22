@@ -137,7 +137,7 @@ test('i simboli aggiunti ai deviatoi e ai passaggi a livello', () => {
     assert.equal(tags.filter(([k]) => k === 'railway:local_operated:lockable').length, 1);
     assert.equal(got['railway:switch:heated'], 'yes');
     assert.equal(got['railway:switch:electric'], undefined);
-    assert.equal(notes.length, 2);
+    assert.equal(notes.length, 1);
     const four = Object.fromEntries(buildComponentTags(COMPONENTS.impianti.find(c => c.id === 'lc-four'), { lcRef: '1', km: '15+068', paipl: true }).tags);
     assert.deepEqual(four, { railway: 'level_crossing', 'crossing:barrier': 'double_half', 'crossing:light': 'yes', 'railway:ref': '1', 'railway:position:exact': '15.068', 'crossing:supervision': 'automatic' });
 });
