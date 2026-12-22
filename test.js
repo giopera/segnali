@@ -131,12 +131,22 @@ test('marker, zone e trazione', () => {
     const low = buildComponentTags(COMPONENTS.manovra.find(c => c.id === 'low-light'), { direction: 'forward', side: 'left', lowAspect: 'go' }).tags;
     assert.ok(!low.flat().includes('go') && low.every(([k]) => k !== 'undefined'));
 });
+test('i simboli aggiunti ai deviatoi e ai passaggi a livello', () => {
+    const o = { type: 'simple', side: 'left', speed: '', electric: '', local: '', ref: '', parts: ['lock-key', 'lock-key-right-control', 'heating', 'lever'] };
+    const { tags, notes } = buildSwitchTags(o), got = Object.fromEntries(tags);
+    assert.equal(tags.filter(([k]) => k === 'railway:local_operated:lockable').length, 1);
+    assert.equal(got['railway:switch:heated'], 'yes');
+    assert.equal(got['railway:switch:electric'], undefined);
+    assert.equal(notes.length, 2);
+    const four = Object.fromEntries(buildComponentTags(COMPONENTS.impianti.find(c => c.id === 'lc-four'), { lcRef: '1', km: '15+068', paipl: true }).tags);
+    assert.deepEqual(four, { railway: 'level_crossing', 'crossing:barrier': 'double_half', 'crossing:light': 'yes', 'railway:ref': '1', 'railway:position:exact': '15.068', 'crossing:supervision': 'automatic' });
+});
 test('ogni componente ha un disegno, ogni cartello un gruppo', () => {
     const drawings = ['figures.js', 'signs.js'].map(f => require('node:fs').readFileSync(`${__dirname}/${f}`, 'utf8')).join('');
     const ids = Object.values(COMPONENTS).flat().map(c => c.id);
     assert.equal(new Set(ids).size, ids.length);
     for (const id of ids) assert.match(drawings, new RegExp(`(^|\\s)('${id}'|${id})(:|,)`, 'm'), id);
-    assert.ok([...COMPONENTS.cartelli, ...COMPONENTS.trazione].every(c => c.group));
+    assert.ok([...COMPONENTS.cartelli, ...COMPONENTS.trazione, ...COMPONENTS.impianti].every(c => c.group));
 });
 test('gli esempi delle ISD, allegato 4', () => {
     const check = (lamps, above, below, plan) => assert.deepEqual(planCodes({ lamps, above, below }), plan.split(' ').sort(), plan);
