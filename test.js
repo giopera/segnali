@@ -161,7 +161,7 @@ test('i tag generali e le proposte', () => {
     assert.equal(ahead.tags['railway:signal:train_protection_distant'], 'yes');
     assert.equal(ahead.proposed['railway:signal:train_protection_distant:type'], 'end');
     // Senza tag documentati la proposta è completa e l'altro elenco resta vuoto.
-    const line = build('linea');
+    const line = build('phone-call');
     assert.deepEqual(line.tags, {});
     assert.equal(line.proposed.railway, 'signal');
     assert.equal(line.proposed['railway:signal:direction'], 'forward');
