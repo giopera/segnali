@@ -4,9 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Signal State Generator</title>
-    <link rel="stylesheet" href="style.css">
+<script>
+// Theme picked with the button, shared by all the *.giope.re sites. Without the cookie the system theme applies.
+{ const t = /(?:^|; )giope_theme=(light|dark)/.exec(document.cookie); if (t) document.documentElement.dataset.theme = t[1]; }
+</script>
+    <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
+    <button id="theme" type="button" hidden></button>
     <h1>Signal State Generator</h1>
 
     <div class="container">
@@ -43,5 +48,30 @@
     <script src="data.js"></script>
     <script src="valid_aspects.js"></script>
     <script src="script.js"></script>
+<script>
+{
+  const root = document.documentElement, btn = document.getElementById("theme");
+  const system = matchMedia("(prefers-color-scheme: dark)");
+  const moon = '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>';
+  const sun = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>';
+  const isDark = () => root.dataset.theme ? root.dataset.theme === "dark" : system.matches;
+  const draw = () => {
+    btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (isDark() ? sun : moon) + "</svg>";
+    btn.title = isDark() ? "Switch to light theme" : "Switch to dark theme";
+    btn.setAttribute("aria-label", btn.title);
+  };
+  btn.addEventListener("click", () => {
+    const dark = !isDark(), follow = dark === system.matches;
+    // When the choice equals the system theme, the cookie is deleted and the page follows the system again.
+    if (follow) delete root.dataset.theme; else root.dataset.theme = dark ? "dark" : "light";
+    document.cookie = "giope_theme=" + (dark ? "dark" : "light") + "; Path=/; Max-Age=" + (follow ? 0 : 31536000) +
+      "; SameSite=Lax; Secure" + (/(^|[.])giope[.]re$/.test(location.hostname) ? "; Domain=giope.re" : "");
+    draw();
+  });
+  system.addEventListener("change", draw);
+  draw();
+  btn.hidden = false;
+}
+</script>
 </body>
 </html>
