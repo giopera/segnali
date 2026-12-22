@@ -10,7 +10,7 @@
 // Tema scelto con il pulsante, condiviso da tutti i siti *.giope.re. Senza cookie vale quello del sistema.
 { const t = /(?:^|; )giope_theme=(light|dark)/.exec(document.cookie); if (t) document.documentElement.dataset.theme = t[1]; }
 </script>
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <header>
@@ -260,7 +260,7 @@
   </div>
   <div id="proposed-box" hidden>
     <h3>Tag proposti</h3>
-    <p class="hint">Il wiki di OpenStreetMap non li documenta: sono un suggerimento, valido per qualsiasi Paese. Prima di usarli su molti oggetti, parlane con la comunità.</p>
+    <p class="hint">Il wiki di OpenStreetMap non li documenta, oppure ne ha solo una proposta mai votata: sono un suggerimento, valido per qualsiasi Paese. Prima di usarli su molti oggetti, parlane con la comunità.</p>
     <p class="hint" id="proposed-where"></p>
     <pre id="proposed" tabindex="0" aria-label="Tag proposti"></pre>
     <button type="button" data-copy="proposed">Copia la proposta</button>
@@ -271,11 +271,11 @@
   <p>Sui piani schematici G è il giallo e V il verde. In OSM Y è il giallo e G il verde. Le parentesi indicano le luci lampeggianti: <code>(Y-G)</code> insieme, <code>(Y)-(G)</code> alternate.</p>
   <p>Fonti: <a href="https://www.segnalifs.it/sfi/it/ac/N_schematici.htm">I piani schematici</a> su segnalifs.it e <a href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Signals_in_Italy">Signals in Italy</a>, <a href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Signs_in_Italy">Signs in Italy</a> e <a href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Tagging">OpenRailwayMap/Tagging</a> sul wiki di OpenStreetMap. Le icone di <a href="https://github.com/hiddewie/OpenRailwayMap-vector">OpenRailwayMap-vector</a> sono un riferimento per i cartelli, insieme alle figure del Regolamento sui Segnali. Figure dei piani: Istruzione per il Servizio dei Deviatori (ISD) di RFI, allegato 4. Codice su <a href="https://github.com/giopera/segnali">GitHub</a>.</p>
 </footer>
-<script src="data.js?v=10"></script>
-<script src="figures.js?v=10"></script>
-<script src="signs.js?v=10"></script>
-<script src="logic.js?v=10"></script>
-<script src="script.js?v=10"></script>
+<script src="data.js?v=11"></script>
+<script src="figures.js?v=11"></script>
+<script src="signs.js?v=11"></script>
+<script src="logic.js?v=11"></script>
+<script src="script.js?v=11"></script>
 <script>
 {
   const root = document.documentElement, btn = document.getElementById("theme");
