@@ -68,9 +68,15 @@ function planExtra(id) {
     }
 }
 // L'indicatore luminoso: un riquadro barrato, con le sue sigle a sinistra sopra una linea.
-function indicator(letters) {
+function indicator(letters, rear) {
     const label = letters.map(l => `${l}.`).join(''), size = Math.min(13, 58 / label.length), half = Math.max(14, label.length * size * 0.66);
-    return `<path d="M-11-11H11V11H-11ZM-11-11 11 11M11-11-11 11" fill="#fff" stroke="#000" stroke-width="2"/><path d="M-14 9h${-half}" stroke="#000" stroke-width="1.4"/><text x="${-14 - half / 2}" y="6" text-anchor="middle" font-size="${size}" font-weight="700">${label}</text>`;
+    return `<path d="M-11-11H11V11H-11ZM-11-11 11 11M11-11-11 11" fill="#fff" stroke="#000" stroke-width="2"/><path d="M-14 9h${-half}" stroke="#000" stroke-width="1.4"/><text x="${-14 - half / 2}" y="6" text-anchor="middle" font-size="${size}" font-weight="700">${label}</text>` + (rear ? rearLetters(rear, half) : '');
+}
+// L'indicatore doppio: sotto la linea le sigle del lato posteriore, a sinistra le frecce con il verso per cui valgono.
+function rearLetters({ letters, same }, half) {
+    const label = letters.toUpperCase().split(/[^\p{L}\d]+/u).filter(Boolean).map(l => `${l}.`).join(''), x = -21 - half;
+    const up = y => `<path d="M${x} ${y}V${y - 9}" stroke="#000" stroke-width="1.8"/><path d="M${x} ${y - 14}l-3.5 6h7Z"/>`;
+    return `<text x="${-14 - half / 2}" y="20" text-anchor="middle" font-size="${Math.min(13, 58 / label.length)}" font-weight="700">${escape(label)}</text>${up(8)}` + (same ? up(24) : `<path d="M${x} 11V19" stroke="#000" stroke-width="1.8"/><path d="M${x} 24l-3.5-6h7Z"/>`);
 }
 
 // Le lettere luminose sono fatte di punti, cinque colonne per sette righe.
@@ -128,11 +134,11 @@ function permissivePlate(km, crossings) {
         (crossings ? `<g transform="translate(0 ${h / 2 - 10})">${text(crossings, Math.min(17, 60 / crossings.length))}</g>` : '')];
 }
 // Sul piano le lettere luminose e la direzione stanno in un solo indicatore.
-function planRows(extras, speed) {
+function planRows(extras, speed, rear) {
     const lit = EXTRAS.filter(e => e.letter && e.id !== 'p' && extras.includes(e.id)).map(e => e.plan || e.letter);
     const rows = extraRows(extras.filter(id => !EXTRAS.find(e => e.id === id).letter || id === 'p'), speed).map(row => drawRow(row, 0, planExtra));
     const lights = rows.length && extras.some(id => id.startsWith('av')) ? rows.pop() : '';
-    return [...rows, lit.length ? indicator([...new Set(lit)]) : '', lights].filter(Boolean);
+    return [...rows, lit.length ? indicator([...new Set(lit)], rear) : '', lights].filter(Boolean);
 }
 const drawRow = (row, y, draw) => row.map((id, i) =>
     `<g transform="translate(${(i - (row.length - 1) / 2) * 34} ${y})">${draw(id)}</g>`).join('');
@@ -155,7 +161,7 @@ function plate(s) {
 
 // ---- Il segnale intero ----
 
-function drawPlan({ lamps, above, below, side, tunnel, gantry, extras, speed }) {
+function drawPlan({ lamps, above, below, side, tunnel, gantry, extras, speed, rear }) {
     let y = 4, s = '';
     const stack = ids => SYMBOLS.filter(x => ids.includes(x.id)).forEach(x => {
         s += `<g transform="translate(0 ${y + 9})">${drawSymbol(x.id)}</g>`;
@@ -177,7 +183,7 @@ function drawPlan({ lamps, above, below, side, tunnel, gantry, extras, speed }) 
         y += right ? 44 : 41;
     }
     if (!right) y += 3;
-    const rows = planRows(extras, speed), top = y;
+    const rows = planRows(extras, speed, rear), top = y;
     let parts = '';
     for (const row of rows) {
         parts += `<g transform="translate(0 ${y + 21})">${row}</g>`;
@@ -193,7 +199,7 @@ function drawPlan({ lamps, above, below, side, tunnel, gantry, extras, speed }) 
     y += 4;
     s += parts;
     stack(below);
-    const half = parts.includes('font-size') ? 66 : 40;
+    const half = rear && parts.includes('font-size') ? 80 : parts.includes('font-size') ? 66 : 40;
     return svg(`${-half} 0 ${half * 2} ${y + 4}`, s, 'Il segnale come appare sul piano schematico');
 }
 
@@ -284,9 +290,6 @@ const PART_ART = {
     'drive-trail': '<path d="M-17-8H17V8H-17Z" fill="#fff" stroke="#000" stroke-width="2.4"/>',
     'drive-half': '<path d="M-17-8H17V8H-17Z" fill="#fff" stroke="#000" stroke-width="2.4"/><path d="M-17-8H0V8H-17Z"/>',
     'drive-notrail': '<path d="M-17-8H17V8H-17Z" stroke="#000" stroke-width="2.4"/>',
-    'lock-key': '<circle cy="-5" r="8" fill="#fff" stroke="#000" stroke-width="2.4"/><path d="M0 3V16" stroke="#000" stroke-width="2.4"/>',
-    'lock-key-notrail': '<circle cy="-5" r="8" fill="#fff" stroke="#000" stroke-width="2.4"/><path d="M0 3V16M-10 6 10-16" stroke="#000" stroke-width="2.4"/>',
-    'lock-electric': '<circle cy="-5" r="8"/><path d="M0-3V16M-14-5H14" stroke="#000" stroke-width="2.4"/>',
     control: '<path d="M-8-9H8L0 9Z"/>',
     'control-trail': '<path d="M-8-9H8L0 9Z" fill="#fff" stroke="#000" stroke-width="2"/><path d="M0-9H8L0 9Z"/>',
     sid: '<path d="M-17 0-8.5-15H8.5L17 0 8.5 15H-8.5Z" fill="#fff" stroke="#000" stroke-width="2.4"/><path d="M-8.5-15H8.5L-8.5 15H8.5Z"/>',
@@ -294,6 +297,24 @@ const PART_ART = {
     limit: '<path d="M-4-15V15M4-15V15" stroke="#000" stroke-width="2.2"/>',
     'limit-neg': '<path d="M-4-15V15M4-15V15" stroke="#000" stroke-width="2.2"/><path d="M-18 0H-13M13 0H18M-13-5V5M-10-5V5M10-5V5M13-5V5" stroke="#000" stroke-width="2"/>'
 };
+// I fermadeviatoi: cerchio sulla rotaia di sinistra o quadro su quella di destra, sbarrati se non tallonabili, con un triangolo se controllati.
+const stem = '<path d="M0 3V16" stroke="#000" stroke-width="2.4"/>', slash = '<path d="M-10 6 10-16" stroke="#000" stroke-width="2.4"/>';
+for (const { id } of SWITCH_PARTS.filter(p => p.key)) {
+    PART_ART[id] = stem + (id.includes('right') ? '<path d="M-7.5-12.5H7.5V2.5H-7.5Z"' : '<circle cy="-5" r="8"') + ' fill="#fff" stroke="#000" stroke-width="2.4"/>' +
+        (id.endsWith('notrail') ? slash : '') + (id.includes('control') ? '<path d="M9-5 18-10V0Z"/>' : '');
+}
+const crossbar = '<path d="M-14-5H14" stroke="#000" stroke-width="2.4"/>', halfLock = '<circle cy="-5" r="8" fill="#fff" stroke="#000" stroke-width="2.4"/><path d="M0-13A8 8 0 0 1 0 3Z"/>';
+Object.assign(PART_ART, {
+    'lock-electric': `<circle cy="-5" r="8"/>${stem}${crossbar}`,
+    'lock-electric-notrail': `<circle cy="-5" r="8"/>${stem}${crossbar}${slash}`,
+    'lock-electric-normal': halfLock + stem + crossbar,
+    'lock-electric-normal-notrail': halfLock + stem + crossbar + slash,
+    'lock-external': '<circle r="4"/>',
+    lever: '<path d="M-14-12V6H14" fill="none" stroke="#000" stroke-width="2.4"/><circle cy="6" r="4"/>',
+    heating: '<path d="M-19 0H19M-13 6-9-6-4 6 0-6 4 6 9-6 13 6" fill="none" stroke="#000" stroke-width="2.2" stroke-linejoin="bevel"/>'
+});
+// La leva a mano è attaccata alla sua manovra elettrica.
+const LEVER_ON_DRIVE = '<path d="M-17-8V16H8" fill="none" stroke="#000" stroke-width="2.4"/><circle cx="-4" cy="16" r="4"/>';
 const SWITCH_ICON = {
     simple: track('M0 34H60') + track('M10 29H22L36 12H60'),
     single_slip: track('M0 24H60') + track('M18 20H28L42 6H60') + track('M0 42H16L37 18'),
@@ -302,7 +323,7 @@ const SWITCH_ICON = {
 };
 
 // Le misure sono quelle delle figure di segnalifs.it. Per il ramo a destra il disegno è capovolto.
-function drawSwitch({ type, side, normal, speed, parts }) {
+function drawSwitch({ type, side, normal, speed, parts, keys }) {
     const has = id => parts.includes(id), slip = type.endsWith('slip');
     const height = slip ? 176 : type === 'crossover' ? 122 : 116;
     const flip = side === 'right' && !slip;
@@ -334,9 +355,20 @@ function drawSwitch({ type, side, normal, speed, parts }) {
         over += place(x - 26, y - 8, text(speed, 20));
     }
     // Le altre figure stanno in fila sotto il disegno, sei per riga.
-    const marks = SWITCH_PARTS.map(p => p.id).filter(id => has(id) && id !== 'heavy' && !id.startsWith('limit'));
-    marks.forEach((id, i) => { over += `<g transform="translate(${24 + i % 6 * 48} ${height + 26 + Math.floor(i / 6) * 44})">${PART_ART[id]}</g>`; });
-    const extra = Math.ceil(marks.length / 6) * 44 + (marks.length ? 6 : 0);
+    const driven = SWITCH_PARTS.some(p => p.electric && has(p.id)), locked = SWITCH_PARTS.filter(p => p.key && has(p.id)).map(p => p.id);
+    const marks = SWITCH_PARTS.map(p => p.id).filter(id => has(id) && id !== 'heavy' && !id.startsWith('limit') && !(id === 'lever' && driven) && !locked.includes(id));
+    // I fermadeviatoi a chiave stanno in fondo, seguiti dai numeri delle chiavi.
+    marks.push(...locked);
+    marks.forEach((id, i) => { over += `<g transform="translate(${24 + i % 6 * 48} ${height + 26 + Math.floor(i / 6) * 44})">${PART_ART[id]}${id.startsWith('drive') && has('lever') ? LEVER_ON_DRIVE : ''}</g>`; });
+    let rows = Math.ceil(marks.length / 6);
+    if (locked.length && keys) {
+        const label = `(${keys})`, size = 19, free = 6 - marks.length % 6;
+        // Se non ci stanno accanto, i numeri vanno sulla riga sotto.
+        const fits = marks.length % 6 && label.length * size * 0.6 < free * 48, x = fits ? marks.length % 6 * 48 + 2 : 4;
+        if (!fits) rows++;
+        over += `<text x="${x}" y="${height + 28 + (rows - 1) * 44}" font-size="${Math.min(size, 290 / label.length / 0.6).toFixed(1)}">${escape(label)}</text>`;
+    }
+    const extra = rows * 44 + (rows ? 6 : 0);
     return svg(`-4 0 308 ${height + extra}`, `<g transform="${flip ? `translate(0 ${height}) scale(1 -1)` : ''}">${s}</g>${over}`, 'Il deviatoio come appare sul piano schematico');
 }
 
@@ -352,6 +384,15 @@ function crossing(drive, over = '') {
     const half = dir => line(`M${50 - 9 * dir} ${40 - 34 * dir}V${40 - 9 * dir}M${50 + 9 * dir} ${40 - 34 * dir}V${40 - 9 * dir}H${50 - 22 * dir}`, 2.6) + `<g transform="translate(${50 - 26 * dir} ${40 - 9 * dir}) scale(${dir})">${drive}</g>`;
     return '<path d="M0 40H100" stroke="#000" stroke-width="3" stroke-dasharray="11 6"/>' + half(1) + half(-1) + over;
 }
+// Quattro bracci, ognuno con la sua manovra e il suo segnale stradale.
+const fourArms = '<path d="M0 40H100" stroke="#000" stroke-width="3" stroke-dasharray="11 6"/>' + line('M34 4V27M66 4V27M34 53V76M66 53V76', 2.6) + line('M22 22H47M53 22H78M22 58H47M53 58H78', 2.4) +
+    [[22, 22, 1], [78, 22, 1], [22, 58, -1], [78, 58, -1]].map(([x, y, dir]) => `<g transform="translate(${x} ${y}) scale(1 ${dir})"><path d="M-5-5H5V5H-5Z"/><path d="M-6-18 0-8 6-18" fill="none" stroke="#000" stroke-width="1.8"/><path d="M0-8-3.6-14H3.6Z"/></g>`).join('');
+const paipl = (v, x, y) => v.paipl ? `<g transform="translate(${x} ${y})">${text('PAIPL', 11)}</g>` : '';
+const keyText = (v, x, y, size = 13) => v.keys ? `<g transform="translate(${x} ${y})">${text(`(${v.keys})`, Math.min(size, 34 / v.keys.length))}</g>` : '';
+const keyRing = (x, y) => `<circle cx="${x}" cy="${y}" r="4.5" fill="#fff" stroke="#000" stroke-width="2"/>`;
+// Il pedale a braccetti: il cuneo punta nel verso del movimento.
+const arms = (x, y, dir) => `<g transform="translate(${x} ${y}) scale(${dir} 1)"><path d="M-12-12H12V12H-12ZM-12 7H12M-12-12 12-2.5-12 7" fill="#fff" stroke="#000" stroke-width="2"/></g>`;
+const derail = (v, wedges) => (v.lock ? line('M34 30V62', 2.4) + keyRing(34, 66) + keyText(v, 60, 67) : '') + (v.lock === 'control' ? '<path d="M34 36 24 30V42Z"/>' : '') + wedges;
 const DRIVE = fill => `<path d="M-5-5H5V5H-5Z" fill="${fill}" stroke="#000" stroke-width="2"/>`;
 const WEDGE = '<path d="M0 0H15L21 16H0Z"/>';
 const COMPONENT_ART = {
@@ -380,16 +421,34 @@ const COMPONENT_ART = {
     'two-way': line('M0 40H100', 6) + '<path d="M66 28 86 40 66 52ZM34 28 14 40 34 52Z"/>',
     'joint-one': line('M0 40H46M50 40H100M50 30V50'),
     'joint-two': line('M0 40H46M54 40H100M46 30V50M54 30V50'),
-    'derail-one': `<g transform="translate(34 27) scale(1.6)">${WEDGE}</g>`,
-    'derail-two': `<g transform="translate(14 27) scale(1.6)">${WEDGE}</g><g transform="translate(52 27) scale(1.6)">${WEDGE}</g>`,
-    bar: '<path d="M46 20H54V60H46Z"/>',
+    'derail-one': v => derail(v, `<g transform="translate(34 ${v.lock ? 14 : 27}) scale(1.6)">${WEDGE}</g>`),
+    'derail-two': v => derail(v, [v.lock ? 34 : 14, v.lock ? 66 : 52].map(x => `<g transform="translate(${x} ${v.lock ? 14 : 27}) scale(${v.lock ? 1.4 : 1.6} 1.6)">${WEDGE}</g>`).join('')),
+    bar: v => '<path d="M46 26H54V66H46Z"/>' + (v.barLock ? line('M50 26V16', 2.4) + keyRing(50, 12) + keyText(v, 74, 13) : ''),
     phone: `<circle cx="50" cy="40" r="17" fill="#fff" stroke="#000" stroke-width="3"/><g transform="translate(50 40)">${text('T', 22)}</g>`,
     'phone-booth': line('M33 23H67V57H33Z') + `<g transform="translate(50 40)">${text('T', 22)}</g>`,
     'lc-local': crossing('<path d="M-2-6V6M-2 0H6" stroke="#000" stroke-width="2.6"/>'),
     'lc-wire': crossing(DRIVE('#fff')),
     'lc-wire2': crossing(DRIVE('#fff') + '<path d="M-12-3H-5M-12 3H-5" stroke="#000" stroke-width="2"/>'),
-    'lc-electric': crossing(DRIVE('#000')),
-    'lc-lights': crossing(DRIVE('#000') + '<path d="M0-7-4-14H4Z"/><circle cx="17" r="2.6"/>'),
+    'lc-electric': v => crossing(DRIVE('#000')) + paipl(v, 20, 68),
+    'lc-lights': v => crossing(DRIVE('#000') + '<path d="M0-7-4-14H4Z"/><circle cx="17" r="2.6"/>') + paipl(v, 20, 68),
+    'lc-four': v => fourArms + (v.paipl ? `<g transform="translate(50 33)">${text('PAIPL', 9)}</g>` : ''),
+    keybox: v => line('M27 4H73V76H27Z', 2.4) + `<g transform="translate(50 15)">${text(v.keyboxName || 'D10', Math.min(15, 62 / (v.keyboxName || 'D10').length))}</g>` +
+        '<circle cx="42" cy="32" r="4.5"/><path d="M42 32 47 50H37Z"/>' + `<g transform="translate(60 40)">${text(`(${v.keys || '10'})`, Math.min(12, 36 / ((v.keys || '10').length + 2)))}</g>` +
+        [38, 62].map(x => `<circle cx="${x}" cy="63" r="7" fill="#fff" stroke="#000" stroke-width="1.8"/>`).join('') + line('M33 58 43 68M43 58 33 68', 1.8) + '<circle cx="62" cy="63" r="2"/>',
+    'ground-lever': v => {
+        const reverse = v.lever === 'reverse', x = reverse ? 36 : 54;
+        return line(`M${reverse ? 14 : 24} 34H86`, 2.6) + '<path d="M72 28H84V40H72Z"/>' + (reverse ? '<path d="M14 28H26V40H14Z" fill="#fff" stroke="#000" stroke-width="2.4"/><circle cx="50" cy="34" r="4"/>' : '<circle cx="24" cy="34" r="4"/>') +
+            line(`M${x} 34V52`, 2.4) + keyRing(x, 56) + keyText({ keys: v.keys || '1' }, x + 20, 57);
+    },
+    pedal: v => ({
+        two: line('M0 40H100') + '<path d="M38 32H62V48H38Z"/>',
+        left: line('M0 52H100') + arms(50, 39, -1),
+        right: line('M0 52H100') + arms(50, 39, 1),
+        pair: line('M0 40H100') + arms(26, 53, 1) + arms(74, 27, 1),
+        both: line('M0 52H100') + '<path d="M38 28H62V51H38ZM38 45H62" fill="#fff" stroke="#000" stroke-width="2"/><path d="M38 28 50 36.5 38 45ZM62 28 50 36.5 62 45Z"/>'
+    })[v.pedal] || line('M0 48H100') + '<path d="M38 34H62V48H38Z"/>',
+    circuit: v => line('M0 58H46M54 58H100M46 48V68M54 48V68') + `<circle cx="22" cy="30" r="17" fill="#fff" stroke="#000" stroke-width="2.2"/><g transform="translate(22 30)">${text(v.circuit || '13', Math.min(18, 34 / (v.circuit || '13').length))}</g>`,
+    trolley: line('M24 22H76V58H24Z', 2.6) + '<circle cx="50" cy="40" r="15" fill="#fff" stroke="#000" stroke-width="2.4"/><path d="M50 25A15 15 0 0 0 50 55Z"/>',
     'lc-tv': crossing(DRIVE('#000') + '<circle cx="17" r="2.6"/>', '<path d="M38 32H62V48H38Z" fill="#fff"/>' + `<g transform="translate(50 40)">${text('TV', 17)}</g>`),
     gate: line('M0 40H100') + line('M70 8H42V72H70') + '<path d="M70 8Q68 32 46 40 68 48 70 72" fill="none" stroke="#000" stroke-width="3" stroke-dasharray="6 4"/>'
 };

@@ -17,6 +17,19 @@ function tile({ type, name, value, checked, disabled, art, text, label }) {
     return el;
 }
 
+// Le figure con un gruppo stanno sotto il suo titolo, le altre una dopo l'altra.
+function groups(items, draw) {
+    const names = [...new Set(items.map(x => x.group))];
+    if (!names[0]) return items.map(draw);
+    return names.map(name => {
+        const set = document.createElement('fieldset');
+        set.innerHTML = '<legend></legend><div class="tiles wide"></div>';
+        set.dataset.group = set.firstChild.textContent = name;
+        set.lastChild.append(...items.filter(x => x.group === name).map(draw));
+        return set;
+    });
+}
+
 const planLetter = { R: 'R', Y: 'G', G: 'V', OFF: 'spenta' };
 const planCode = code => ASPECTS.find(a => a.code === code).plan;
 
@@ -91,7 +104,7 @@ function renderSwitch() {
     $('switch-type').replaceChildren(...SWITCHES.map(s => tile({
         type: 'radio', name: 'switch-type', value: s.id, checked: state.switchType === s.id, text: s.text, art: svg('0 0 60 46', SWITCH_ICON[s.id])
     })));
-    $('switch-parts').replaceChildren(...SWITCH_PARTS.map(p => tile({
+    $('switch-parts').replaceChildren(...groups(SWITCH_PARTS, p => tile({
         type: 'checkbox', name: 'parts', value: p.id, checked: state.parts.includes(p.id), text: p.text, art: svg('-21 -18 42 36', PART_ART[p.id])
     })));
 }
@@ -107,7 +120,7 @@ function renderFields(tab) {
         const f = FIELDS[id];
         if (f.check) return `<label class="check"><input type="checkbox" name="${id}"> ${f.label}</label>`;
         if (f.options) return `<label>${f.label}<select name="${id}">${f.options.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>`;
-        return `<label>${f.label}<input type="text" name="${id}" placeholder="${f.placeholder || ''}"></label>`;
+        return `<label>${f.label}<input type="${f.type || 'text'}" name="${id}" placeholder="${f.placeholder || ''}"></label>`;
     }).join('') + (component.group ? '<button type="button" class="jump">Mostra disegno e tag</button>' : '');
     // Nelle schede con più gruppi la descrizione e i campi stanno sotto il gruppo del cartello scelto.
     if (component.group) $(`${tab}-tiles`).querySelector(`[data-group="${component.group}"]`).append($(`${tab}-info`), box);
@@ -119,18 +132,9 @@ function renderFields(tab) {
 }
 
 function renderComponents(tab) {
-    const tiles = list => list.map(c => tile({
+    $(`${tab}-tiles`).replaceChildren(...groups(COMPONENTS[tab], c => tile({
         type: 'radio', name: `component-${tab}`, value: c.id, checked: state.component[tab] === c.id, text: c.text, art: svg('0 0 100 80', componentArt(c.id))
-    }));
-    const groups = [...new Set(COMPONENTS[tab].map(c => c.group))].filter(Boolean), box = $(`${tab}-tiles`);
-    if (!groups.length) box.replaceChildren(...tiles(COMPONENTS[tab]));
-    else box.replaceChildren(...groups.map(name => {
-        const set = document.createElement('fieldset');
-        set.innerHTML = '<legend></legend><div class="tiles wide"></div>';
-        set.dataset.group = set.firstChild.textContent = name;
-        set.lastChild.append(...tiles(COMPONENTS[tab].filter(c => c.group === name)));
-        return set;
-    }));
+    })));
     renderFields(tab);
 }
 
@@ -154,7 +158,9 @@ function signalResult() {
         side: $('side').value, direction: $('direction').value, tunnel: $('tunnel').checked, gantry: $('gantry').checked,
         routes: $('routes').value, rolePosition: state.position, caption: $('caption').value, ref: $('ref').value, km: $('km').value
     };
-    const tags = buildTags(o);
+    const tags = buildTags(o), letters = EXTRAS.some(e => e.letter && e.id !== 'p' && extras.includes(e.id));
+    $('rear-label').hidden = $('rear-way-label').hidden = !letters;
+    const rear = letters && CLEAN.text($('rear').value) && { letters: $('rear').value, same: $('rear-way').value === 'same' };
     const number = (tags.find(([k]) => k === 'railway:signal:route:states') || ['', ''])[1].split(';')[0].replace(/[^\w]/g, '');
     const shown = aspects.find(a => a.code === state.shown) || aspects[0];
 
@@ -163,8 +169,8 @@ function signalResult() {
         ${smallSignal(a, o)}<span><b>${a.plan}</b> <code>${a.code}</code><small>${a.text}</small></span></button></li>`).join('');
     $('states').textContent = states;
     return {
-        tags, plan: drawPlan({ ...o, lamps: lamps.map(id => LAMPS.find(l => l.id === id)), above: state.above, below: state.below }),
-        warnings: [...warnings, ...checkCategory(category, aspects, state.count)], where: 'Su un nodo del binario, dove si trova il segnale.'
+        tags, plan: drawPlan({ ...o, rear, lamps: lamps.map(id => LAMPS.find(l => l.id === id)), above: state.above, below: state.below }),
+        warnings: [...warnings, ...checkCategory(category, aspects, state.count), ...(rear ? ['Le sigle del lato posteriore entrano solo nel disegno: non hanno un tag documentato.'] : [])], where: 'Su un nodo del binario, dove si trova il segnale.'
     };
 }
 
@@ -172,7 +178,8 @@ function switchResult() {
     const simple = state.switchType === 'simple', slip = state.switchType.endsWith('slip');
     $('normal-label').hidden = !simple;
     $('switch-side-label').hidden = slip;
-    const speed = CLEAN.number($('switch-speed').value), o = { type: state.switchType, side: $('switch-side').value, normal: $('normal').value, speed, parts: state.parts };
+    const speed = CLEAN.number($('switch-speed').value), o = { type: state.switchType, side: $('switch-side').value, normal: $('normal').value, speed, parts: state.parts, keys: CLEAN.text($('switch-keys').value) };
+    $('switch-keys-label').hidden = !SWITCH_PARTS.some(p => p.key && state.parts.includes(p.id));
     const { tags, notes } = buildSwitchTags({ ...o, electric: $('switch-electric').value, local: $('switch-local').value, ref: $('switch-ref').value });
     return { tags, warnings: notes, plan: drawSwitch(o), where: 'Sul nodo dove i binari si dividono.' };
 }

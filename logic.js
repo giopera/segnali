@@ -90,6 +90,9 @@ const CLEAN = {
     number: s => CLEAN.text(s).replace(/\D/g, ''),
     models: s => CLEAN.text(s).split(/\s*[,;]\s*/).filter(Boolean).join(';'),
     panel: s => CLEAN.text(s).split('|').map(x => x.trim()).join('|').replace(/^\|*$/, ''),
+    // Formato internazionale: senza prefisso il numero è italiano. I numeri unici come il 112 restano così.
+    phone: s => CLEAN.text(s).split(/[,;]/).map(n => n.replace(/[^\d+]+/g, ' ').trim().replace(/^00\s*/, '+'))
+        .filter(n => /\d/.test(n)).map(n => /^\+|^\d{2,4}$/.test(n) ? n : `+39 ${n}`).join(';'),
     // 123+456 e 123,456 diventano 123.456
     km: s => CLEAN.text(s).replace(/^(\d+)\s*[+,]\s*(\d+)$/, '$1.$2')
 };
@@ -143,11 +146,12 @@ function buildSwitchTags(o) {
     const chosen = SWITCH_PARTS.filter(p => o.parts.includes(p.id));
     add('railway:switch:electric', o.electric || (chosen.some(p => p.electric) && 'yes'));
     add('railway:local_operated', o.local);
+    for (const [k, v] of new Map(chosen.flatMap(p => p.tags || []))) add(k, v);
     add('ref', CLEAN.text(o.ref));
     if (o.type === 'crossover') notes.push('Una comunicazione sono due deviatoi: metti questi tag su entrambi i nodi, ognuno con il suo numero. La way che li unisce è railway=rail con service=crossover.');
-    const untagged = chosen.filter(p => !p.electric);
+    const untagged = chosen.filter(p => !p.electric && !p.tags);
     if (untagged.length) notes.push(`Senza un tag documentato, quindi non scritti: ${untagged.map(p => p.text[0].toLowerCase() + p.text.slice(1)).join('; ')}.`);
-    for (const p of untagged) if (p.note) notes.push(p.note);
+    for (const p of chosen) if (p.note) notes.push(p.note);
     return { tags, notes };
 }
 
@@ -165,7 +169,8 @@ function buildComponentTags(component, values) {
         tags.push(...(field.tags || []));
         if (field.key) tags.push([field.key, value]);
     }
-    return { tags, notes: component.notes ? component.notes(clean) : [] };
+    const notes = component.fields.map(id => FIELDS[id].note && clean[id] && FIELDS[id].note(clean[id])).filter(Boolean);
+    return { tags, notes: [...(component.notes ? component.notes(clean) : []), ...notes] };
 }
 
 if (typeof module !== 'undefined') module.exports = { lampsFor, generateStates, suggestCategory, checkCategory, buildTags, buildSwitchTags, buildComponentTags };
