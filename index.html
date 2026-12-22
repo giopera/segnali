@@ -1,47 +1,170 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="it">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Signal State Generator</title>
-    <link rel="stylesheet" href="style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Piani schematici: dalle figure ai tag OSM</title>
+<meta name="description" content="Ricomponi segnali, deviatoi e altri componenti ferroviari italiani come sono disegnati sul piano schematico e copia i tag per OpenStreetMap.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f1d1b'/%3E%3Ccircle cx='16' cy='10' r='5' fill='%23e5342b'/%3E%3Ccircle cx='16' cy='22' r='5' fill='%23ffc21a'/%3E%3C/svg%3E">
+<script>
+// Tema scelto con il pulsante, condiviso da tutti i siti *.giope.re. Senza cookie vale quello del sistema.
+{ const t = /(?:^|; )giope_theme=(light|dark)/.exec(document.cookie); if (t) document.documentElement.dataset.theme = t[1]; }
+</script>
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
-    <h1>Signal State Generator</h1>
+<header>
+  <h1>Segnali ferroviari</h1>
+  <p>Ricomponi segnali, deviatoi e altri componenti come sono disegnati sul piano schematico: la pagina scrive i tag per OpenStreetMap.</p>
+  <button id="theme" type="button" hidden></button>
+</header>
+<div class="tabs" role="tablist" aria-label="Componenti">
+  <button type="button" role="tab" data-tab="segnali" aria-controls="panel-segnali">Segnali luminosi</button>
+  <button type="button" role="tab" data-tab="deviatoi" aria-controls="panel-deviatoi">Deviatoi</button>
+  <button type="button" role="tab" data-tab="manovra" aria-controls="panel-manovra">Manovra, partenza e PL</button>
+  <button type="button" role="tab" data-tab="impianti" aria-controls="panel-impianti">Binari e impianti</button>
+</div>
+<main>
+<form id="form" autocomplete="off">
+<div id="panel-segnali" role="tabpanel" aria-label="Segnali luminosi">
+  <p class="examples">Esempi: <span id="examples"></span></p>
 
-    <div class="container">
-        <div class="main-content">
-            <div class="card">
-                <h2>Configuration</h2>
-                <div class="control-group">
-                    <label for="light-count">Number of lights:</label>
-                    <select id="light-count">
-                        <option value="1">1</option>
-                        <option value="2">2</option>
-                        <option value="3">3</option>
-                    </select>
-                </div>
+  <section>
+    <h2>Luci</h2>
+    <fieldset class="segmented"><legend>Quante luci ha il segnale</legend><div id="count"></div></fieldset>
+    <div id="lamps"></div>
+  </section>
 
-                <div id="light-galleries"></div>
+  <section>
+    <h2>Simboli complementari</h2>
+    <p class="hint">Seleziona i simboli disegnati sopra e sotto il segnale. Un simbolo tratteggiato vale come uno intero: indica solo l'aspetto normale.</p>
+    <fieldset><legend>Sopra il segnale</legend><div class="tiles" id="above"></div></fieldset>
+    <fieldset><legend>Sotto il segnale</legend><div class="tiles" id="below"></div></fieldset>
+  </section>
 
-                <div class="control-group">
-                    <label>Complementary Symbols:</label>
-                    <div id="complements-container"></div>
-                </div>
-            </div>
-
-            <div class="card">
-                <h2>Generated States</h2>
-                <div class="output-container">
-                    <button id="generate-states">Generate States</button>
-                    <textarea id="output" readonly></textarea>
-                </div>
-            </div>
-        </div>
+  <section>
+    <h2>Tipo e posizione</h2>
+    <div class="fields">
+      <label>Categoria<select id="category"></select></label>
+      <label>Forma nel disegno<select id="side"><option value="left">Cerchi: a sinistra del binario</option><option value="right">Quadrati neri: a destra del binario</option></select></label>
+      <label>Il segnale vale<select id="direction"><option value="forward">Nel verso della way</option><option value="backward">Nel verso opposto alla way</option></select></label>
+      <label>Funzione<select id="role"><option value="">Non indicata</option><option value="entry">Protezione</option><option value="exit">Partenza</option><option value="block">Blocco</option></select></label>
+      <label id="role-label" hidden>Interno o esterno<input id="role-position" type="text" list="role-positions" placeholder="INT, EST, EST1"></label>
+      <datalist id="role-positions"><option>INT</option><option>EST</option><option>EST1</option><option>EST2</option></datalist>
+      <label>Numero o sigla<input id="ref" type="text"></label>
+      <label>Progressiva chilometrica<input id="km" type="text" placeholder="123+456"></label>
     </div>
+    <div class="checks">
+      <label><input type="checkbox" id="tunnel"> In galleria, senza vela</label>
+      <label><input type="checkbox" id="gantry"> Su ponte segnali</label>
+    </div>
+    <p class="hint">Un segnale a candeliere sono più segnali affiancati: componi ogni gruppo di luci da solo e mettilo su un nodo suo, a meno di un metro dagli altri.</p>
+  </section>
 
-    <script src="data.js"></script>
-    <script src="valid_aspects.js"></script>
-    <script src="script.js"></script>
+  <section id="extras-section">
+    <h2>Segnali integrativi</h2>
+    <p class="hint">Ogni figura scelta si aggiunge al disegno del segnale e ai suoi tag.</p>
+    <fieldset><legend>Freccia, luci ausiliarie e indicatore di direzione</legend><div class="tiles wide" id="extras"></div></fieldset>
+    <label id="routes-label" class="field" hidden>Numeri mostrati dall'indicatore di direzione<input id="routes" type="text" placeholder="1;2;3"></label>
+    <fieldset><legend>Velocità</legend><p class="hint">Il triangolo è disegnato sul piano. Il rappel di solito si riconosce sul posto o da una foto.</p><div class="tiles wide" id="speed"></div></fieldset>
+    <fieldset><legend>Lettere</legend><p class="hint">Il piano non distingue le lettere lampeggianti, tranne L (lampeggiante) e Lf (fissa).</p><div class="tiles wide" id="letters"></div></fieldset>
+  </section>
+</div>
+
+<div id="panel-deviatoi" role="tabpanel" aria-label="Deviatoi" hidden>
+  <section>
+    <h2>Deviatoio</h2>
+    <fieldset><legend>Tipo</legend><div class="tiles wide" id="switch-type"></div></fieldset>
+    <div class="fields">
+      <label id="switch-side-label">Il ramo deviato, visto dalla punta degli aghi, va<select id="switch-side"><option value="left">A sinistra</option><option value="right">A destra</option></select></label>
+      <label id="normal-label">Posizione normale<select id="normal"><option value="straight">Corretto tracciato</option><option value="diverging">Tracciato deviato</option></select></label>
+      <label>Velocità sul ramo deviato, se indicata<input id="switch-speed" type="text" inputmode="numeric" placeholder="60"></label>
+      <label>Numero<input id="switch-ref" type="text"></label>
+      <label>Manovra elettrica<select id="switch-electric"><option value="">Non nota</option><option value="yes">Sì</option><option value="no">No, a mano</option></select></label>
+      <label>Comando<select id="switch-local"><option value="">Non noto</option><option value="no">Dall'apparato centrale</option><option value="yes">Sul posto</option></select></label>
+    </div>
+    <p class="hint after">Se sul piano non c'è una velocità, il ramo deviato si percorre di norma a 30 km/h. La posizione normale cambia solo il disegno: in OSM non ha un tag.</p>
+  </section>
+  <section>
+    <h2>Figure sul deviatoio</h2>
+    <p class="hint">Servono a ricomporre il disegno. Per queste figure non c'è ancora un tag documentato.</p>
+    <div class="tiles wide" id="switch-parts"></div>
+  </section>
+</div>
+
+<div id="panel-manovra" role="tabpanel" aria-label="Manovra, partenza e PL" hidden>
+  <section>
+    <h2>Segnali di manovra, di partenza e dei passaggi a livello</h2>
+    <div class="tiles wide" id="manovra-tiles"></div>
+    <p class="hint after" id="manovra-info"></p>
+    <div class="fields" id="manovra-fields"></div>
+  </section>
+</div>
+
+<div id="panel-impianti" role="tabpanel" aria-label="Binari e impianti" hidden>
+  <section>
+    <h2>Binari, fabbricati e impianti</h2>
+    <div class="tiles wide" id="impianti-tiles"></div>
+    <p class="hint after" id="impianti-info"></p>
+    <div class="fields" id="impianti-fields"></div>
+  </section>
+</div>
+</form>
+
+<aside id="result" aria-label="Risultato">
+  <div class="figures">
+    <figure><div id="plan"></div><figcaption>Sul piano</figcaption></figure>
+    <figure data-signals><div id="field"></div><figcaption>Sul terreno</figcaption></figure>
+  </div>
+  <div id="warnings" role="status"></div>
+  <div data-signals>
+    <h3>Aspetti</h3>
+    <ul id="aspects"></ul>
+    <h3>Stati</h3>
+    <output id="states"></output>
+    <button type="button" data-copy="states">Copia gli stati</button>
+  </div>
+  <div id="tags-box">
+    <h3>Tag</h3>
+    <p class="hint" id="where"></p>
+    <pre id="tags" tabindex="0" aria-label="Tag"></pre>
+    <button type="button" class="primary" data-copy="tags">Copia tutti i tag</button>
+    <p class="hint after">Si incollano così come sono in JOSM e nell'editor di testo dei tag di iD.</p>
+  </div>
+</aside>
+</main>
+<footer>
+  <p>Sui piani schematici G è il giallo e V il verde. In OSM Y è il giallo e G il verde. Le parentesi indicano le luci lampeggianti: <code>(Y-G)</code> insieme, <code>(Y)-(G)</code> alternate.</p>
+  <p>Fonti: <a href="https://www.segnalifs.it/sfi/it/ac/N_schematici.htm">I piani schematici</a> su segnalifs.it e <a href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Signals_in_Italy">Signals in Italy</a>, <a href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Signs_in_Italy">Signs in Italy</a> e <a href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Tagging">OpenRailwayMap/Tagging</a> sul wiki di OpenStreetMap. Codice su <a href="https://github.com/giopera/segnali">GitHub</a>.</p>
+</footer>
+<script src="data.js?v=4"></script>
+<script src="figures.js?v=4"></script>
+<script src="logic.js?v=4"></script>
+<script src="script.js?v=4"></script>
+<script>
+{
+  const root = document.documentElement, btn = document.getElementById("theme");
+  const system = matchMedia("(prefers-color-scheme: dark)");
+  const moon = '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>';
+  const sun = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>';
+  const isDark = () => root.dataset.theme ? root.dataset.theme === "dark" : system.matches;
+  const draw = () => {
+    btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (isDark() ? sun : moon) + "</svg>";
+    btn.title = isDark() ? "Passa al tema chiaro" : "Passa al tema scuro";
+    btn.setAttribute("aria-label", btn.title);
+  };
+  btn.addEventListener("click", () => {
+    const dark = !isDark(), follow = dark === system.matches;
+    // Se la scelta coincide con il tema del sistema il cookie si cancella e la pagina torna a seguirlo.
+    if (follow) delete root.dataset.theme; else root.dataset.theme = dark ? "dark" : "light";
+    document.cookie = "giope_theme=" + (dark ? "dark" : "light") + "; Path=/; Max-Age=" + (follow ? 0 : 31536000) +
+      "; SameSite=Lax; Secure" + (/(^|[.])giope[.]re$/.test(location.hostname) ? "; Domain=giope.re" : "");
+    draw();
+  });
+  system.addEventListener("change", draw);
+  draw();
+  btn.hidden = false;
+}
+</script>
 </body>
 </html>

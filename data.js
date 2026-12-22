@@ -1,168 +1,170 @@
-const lightBehaviors = [
-    {
-        id: 'perm-r',
-        description: 'Luce permanentemente rossa',
-        imageUrl: 'https://www.segnalifs.it/sfi/it/ac/images/psis/ISD_All04/ISD_All4_06a_r.jpg',
-        aspects: ['R']
-    },
-    {
-        id: 'perm-g',
-        description: 'Luce permanentemente gialla',
-        imageUrl: 'https://www.segnalifs.it/sfi/it/ac/images/psis/ISD_All04/ISD_All4_06b_g.jpg',
-        aspects: ['Y']
-    },
-    {
-        id: 'perm-v',
-        description: 'Luce permanentemente verde',
-        imageUrl: 'https://www.segnalifs.it/sfi/it/ac/images/psis/ISD_All04/ISD_All4_06c_v.jpg',
-        aspects: ['G']
-    },
-    {
-        id: 'norm-g-can-r',
-        description: 'Luce normalmente gialla che può assumere la colorazione rossa',
-        imageUrl: 'https://www.segnalifs.it/sfi/it/ac/images/psis/ISD_All04/ISD_All4_06k_g-r.jpg',
-        aspects: ['Y', 'R']
-    },
-    {
-        id: 'norm-g-can-v',
-        description: 'Luce normalmente gialla che può assumere la colorazione verde',
-        imageUrl: 'https://www.segnalifs.it/sfi/it/ac/images/psis/ISD_All04/ISD_All4_06j_g-v.jpg',
-        aspects: ['Y', 'G']
-    },
-    {
-        id: 'norm-r-can-g',
-        description: 'Luce normalmente rossa che può assumere la colorazione gialla',
-        imageUrl: 'https://www.segnalifs.it/sfi/it/ac/images/psis/ISD_All04/ISD_All4_06h_r-g.jpg',
-        aspects: ['R', 'Y']
-    },
-    {
-        id: 'norm-r-can-v',
-        description: 'Luce normalmente rossa che può assumere la colorazione verde',
-        imageUrl: 'https://www.segnalifs.it/sfi/it/ac/images/psis/ISD_All04/ISD_All4_06i_r-v.jpg',
-        aspects: ['R', 'G']
-    },
-    {
-        id: 'norm-v-can-r',
-        description: 'Luce normalmente verde che può assumere la colorazione rossa',
-        imageUrl: 'https://www.segnalifs.it/sfi/it/ac/images/psis/ISD_All04/ISD_All4_06l_v-r.jpg',
-        aspects: ['G', 'R']
-    },
-    {
-        id: 'norm-v-can-g',
-        description: 'Luce normalmente verde che può assumere la colorazione gialla',
-        imageUrl: 'https://www.segnalifs.it/sfi/it/ac/images/psis/ISD_All04/ISD_All4_06m_v-g.jpg',
-        aspects: ['G', 'Y']
-    },
-    {
-        id: 'norm-r-can-g-v',
-        description: 'Luce normalmente rossa che può assumere la colorazione gialla o verde',
-        imageUrl: 'https://www.segnalifs.it/sfi/it/ac/images/psis/ISD_All04/ISD_All4_06r_r-g-v.jpg',
-        aspects: ['R', 'Y', 'G']
-    },
-    {
-        id: 'norm-g-can-r-v',
-        description: 'Luce normalmente gialla che può assumere la colorazione rossa o verde',
-        imageUrl: 'https://www.segnalifs.it/sfi/it/ac/images/psis/ISD_All04/ISD_All4_06s_g-r-v.jpg',
-        aspects: ['Y', 'R', 'G']
-    },
-    {
-        id: 'norm-v-can-r-g',
-        description: 'Luce normalmente verde che può assumere la colorazione gialla o rossa',
-        imageUrl: 'https://www.segnalifs.it/sfi/it/ac/images/psis/ISD_All04/ISD_All4_06t_v-r-g.jpg',
-        aspects: ['G', 'R', 'Y']
-    },
-    {
-        id: 'norm-g-can-off',
-        description: 'Luce normalmente gialla che può essere spenta',
-        imageUrl: 'https://www.segnalifs.it/sfi/it/ac/images/psis/ISD_All04/ISD_All4_06p_g-sp.jpg',
-        aspects: ['Y', 'OFF']
-    },
-    {
-        id: 'norm-off-can-g',
-        description: 'Luce normalmente spenta che può assumere la colorazione gialla',
-        imageUrl: 'https://www.segnalifs.it/sfi/it/ac/images/psis/ISD_All04/ISD_All4_06n_sp-g.jpg',
-        aspects: ['OFF', 'Y']
-    },
-    {
-        id: 'norm-v-can-off',
-        description: 'Luce normalmente verde che può essere spenta',
-        imageUrl: 'https://www.segnalifs.it/sfi/it/ac/images/psis/ISD_All04/ISD_All4_06q_v-sp.jpg',
-        aspects: ['G', 'OFF']
-    },
-    {
-        id: 'norm-off-can-v',
-        description: 'Luce normalmente spenta che può assumere la colorazione verde',
-        imageUrl: 'https://www.segnalifs.it/sfi/it/ac/images/psis/ISD_All04/ISD_All4_06o_sp-v.jpg',
-        aspects: ['OFF', 'G']
-    },
-    {
-        id: 'norm-g-can-v-off',
-        description: 'Luce normalmente gialla che può assumere la colorazione verde o essere spenta',
-        imageUrl: 'https://www.segnalifs.it/sfi/it/ac/images/psis/ISD_All04/ISD_All4_06v_g-v-sp.jpg',
-        aspects: ['Y', 'G', 'OFF']
-    },
-    {
-        id: 'norm-off-can-g-v',
-        description: 'Luce normalmente spenta che può assumere la colorazione gialla o verde',
-        imageUrl: 'https://www.segnalifs.it/sfi/it/ac/images/psis/ISD_All04/ISD_All4_06u_sp-g-v.jpg',
-        aspects: ['OFF', 'Y', 'G']
-    },
-    {
-        id: 'norm-v-can-g-off',
-        description: 'Luce normalmente verde che può assumere la colorazione gialla o essere spenta',
-        imageUrl: 'https://www.segnalifs.it/sfi/it/ac/images/psis/ISD_All04/ISD_All4_06w_v-g-sp.jpg',
-        aspects: ['G', 'Y', 'OFF']
-    }
+// Fonte delle figure: https://www.segnalifs.it/sfi/it/ac/N_schematici.htm (ISD, allegato 4)
+// Fonte dei tag: https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Signals_in_Italy
+// Attenzione: nei piani schematici G è il giallo e V il verde; in OSM Y è il giallo e G il verde.
+// Qui i colori sono sempre quelli di OSM: R, Y, G.
+
+// Le figure delle luci. Il primo colore è quello normale; OFF vuol dire luce spenta.
+const LAMPS = [
+    { id: 'r', colors: ['R'], text: 'Permanentemente rossa' },
+    { id: 'g', colors: ['Y'], text: 'Permanentemente gialla' },
+    { id: 'v', colors: ['G'], text: 'Permanentemente verde' },
+    { id: 'r-g', colors: ['R', 'Y'], text: 'Normalmente rossa, può essere gialla' },
+    { id: 'r-v', colors: ['R', 'G'], text: 'Normalmente rossa, può essere verde' },
+    { id: 'r-g-v', colors: ['R', 'Y', 'G'], text: 'Normalmente rossa, può essere gialla o verde' },
+    { id: 'g-r', colors: ['Y', 'R'], text: 'Normalmente gialla, può essere rossa' },
+    { id: 'g-v', colors: ['Y', 'G'], text: 'Normalmente gialla, può essere verde' },
+    { id: 'g-r-v', colors: ['Y', 'R', 'G'], text: 'Normalmente gialla, può essere rossa o verde' },
+    { id: 'v-r', colors: ['G', 'R'], text: 'Normalmente verde, può essere rossa' },
+    { id: 'v-g', colors: ['G', 'Y'], text: 'Normalmente verde, può essere gialla' },
+    { id: 'v-r-g', colors: ['G', 'R', 'Y'], text: 'Normalmente verde, può essere rossa o gialla' },
+    { id: 'sp-g', colors: ['OFF', 'Y'], text: 'Normalmente spenta, può essere gialla' },
+    { id: 'sp-v', colors: ['OFF', 'G'], text: 'Normalmente spenta, può essere verde' },
+    { id: 'sp-g-v', colors: ['OFF', 'Y', 'G'], text: 'Normalmente spenta, può essere gialla o verde' },
+    { id: 'g-sp', colors: ['Y', 'OFF'], text: 'Normalmente gialla, può essere spenta' },
+    { id: 'v-sp', colors: ['G', 'OFF'], text: 'Normalmente verde, può essere spenta' },
+    { id: 'g-v-sp', colors: ['Y', 'G', 'OFF'], text: 'Normalmente gialla, può essere verde o spenta' },
+    { id: 'v-g-sp', colors: ['G', 'Y', 'OFF'], text: 'Normalmente verde, può essere gialla o spenta' }
 ];
 
-const complementarySymbols = [
-    {
-        id: 'pallino',
-        description: 'Aggiunge Y-Y (sopra) o R-Y-Y (sotto)',
-        imageUrl: 'https://www.segnalifs.it/sfi/it/ac/images/simb/S_pallino.gif',
-        above: { adds: ['Y-Y'] },
-        below: { adds: ['R-Y-Y'] }
-    },
-    {
-        id: 'vdrit',
-        description: 'Aggiunge R-G (sotto)',
-        imageUrl: 'https://www.segnalifs.it/sfi/it/ac/images/simb/S_vdrit.gif',
-        above: null,
-        below: { adds: ['R-G'] }
-    },
-    {
-        id: 'vrov',
-        description: 'Aggiunge Y (sopra) o R-Y (sotto)',
-        imageUrl: 'https://www.segnalifs.it/sfi/it/ac/images/simb/S_vrov.gif',
-        above: { adds: ['Y'] },
-        below: { adds: ['R-Y'] }
-    },
-    {
-        id: 'x',
-        description: 'Aggiunge (Y) (sopra) o R-(Y) (sotto)',
-        imageUrl: 'https://www.segnalifs.it/sfi/it/ac/images/simb/S_x.gif',
-        above: { adds: ['(Y)'] },
-        below: { adds: ['R-(Y)'] }
-    },
-    {
-        id: 'linea_gvfisso',
-        description: 'Aggiunge Y-G (sopra) o R-Y-G (sotto)',
-        imageUrl: 'https://www.segnalifs.it/sfi/it/ac/images/simb/S_linea_gvfisso.gif',
-        above: { adds: ['Y-G'] },
-        below: { adds: ['R-Y-G'] }
-    },
-    {
-        id: 'Z',
-        description: 'Aggiunge (Y-G) (sopra) o R-(Y-G) (sotto)',
-        imageUrl: 'https://www.segnalifs.it/sfi/it/ac/images/simb/S_Z.gif',
-        above: { adds: ['(Y-G)'] },
-        below: { adds: ['R-(Y-G)'] }
-    },
-    {
-        id: 'freccia',
-        description: 'Aggiunge (Y)-(G) (sopra) o R-(Y)-(G) (sotto)',
-        imageUrl: 'https://www.segnalifs.it/sfi/it/ac/images/simb/S_freccia.gif',
-        above: { adds: ['(Y)-(G)'] },
-        below: { adds: ['R-(Y)-(G)'] }
-    }
+// I 15 aspetti dei segnali luminosi, nell'ordine in cui vengono scritti nel tag.
+// plan è la sigla dei piani schematici, lights i colori dall'alto in basso.
+const ASPECTS = [
+    { code: 'R', plan: 'R', lights: ['R'], text: 'Via impedita' },
+    { code: 'R-Y', plan: 'R/G', lights: ['R', 'Y'], text: 'Via libera a velocità ridotta, avviso di via impedita' },
+    { code: 'R-(Y)', plan: 'R/Gx', lights: ['R', 'Y'], text: 'Via libera a velocità ridotta, avviso di via libera a distanza ridotta' },
+    { code: 'R-Y-Y', plan: 'R/G/G', lights: ['R', 'Y', 'Y'], text: 'Via libera a 30 km/h, avviso di via impedita a distanza molto ridotta o binario tronco o ingombro' },
+    { code: 'R-Y-G', plan: 'R/G/V', lights: ['R', 'Y', 'G'], text: 'Via libera a velocità ridotta, avviso di via libera a 30 km/h' },
+    { code: 'R-(Y-G)', plan: 'R/Gx/Vx', lights: ['R', 'Y', 'G'], text: 'Via libera a velocità ridotta, avviso di via libera a 60 km/h' },
+    { code: 'R-(Y)-(G)', plan: 'R/Gx./Vx.', lights: ['R', 'Y', 'G'], text: 'Via libera a velocità ridotta, avviso di via libera a 100 km/h' },
+    { code: 'R-G', plan: 'R/V', lights: ['R', 'G'], text: 'Via libera a velocità ridotta' },
+    { code: 'Y', plan: 'G', lights: ['Y'], text: 'Avviso di via impedita' },
+    { code: '(Y)', plan: 'Gx', lights: ['Y'], text: 'Avviso di via libera a distanza ridotta' },
+    { code: 'Y-Y', plan: 'G/G', lights: ['Y', 'Y'], text: 'Avviso di via impedita a distanza molto ridotta o binario tronco o ingombro' },
+    { code: 'Y-G', plan: 'G/V', lights: ['Y', 'G'], text: 'Avviso di via libera a 30 km/h' },
+    { code: '(Y-G)', plan: 'Gx/Vx', lights: ['Y', 'G'], text: 'Avviso di via libera a 60 km/h' },
+    { code: '(Y)-(G)', plan: 'Gx./Vx.', lights: ['Y', 'G'], text: 'Avviso di via libera a 100 km/h' },
+    { code: 'G', plan: 'V', lights: ['G'], text: 'Via libera' }
 ];
+
+// I simboli complementari: l'aspetto che dichiarano sopra o sotto il segnale.
+const SYMBOLS = [
+    { id: 'lambda', name: 'V rovesciata', above: 'Y', below: 'R-Y' },
+    { id: 'x', name: 'Croce', above: '(Y)', below: 'R-(Y)' },
+    { id: 'v', name: 'V', above: null, below: 'R-G' },
+    { id: 'line', name: 'Linea', above: 'Y-G', below: 'R-Y-G' },
+    { id: 'z', name: 'Z', above: '(Y-G)', below: 'R-(Y-G)' },
+    { id: 'arrow', name: 'Doppia freccia', above: '(Y)-(G)', below: 'R-(Y)-(G)' },
+    { id: 'dot', name: 'Pallino', above: 'Y-Y', below: 'R-Y-Y' }
+];
+
+const CATEGORIES = {
+    main: '1ª categoria',
+    combined: '1ª categoria con avviso accoppiato',
+    distant: 'Avviso',
+    main_repeated: 'Ripetitore (RIP.)'
+};
+
+// Segnali integrativi, nell'ordine in cui stanno sul palo.
+// value va in railway:signal:<categoria>:substitute_signal; letter è la scritta della figura.
+const EXTRAS = [
+    { id: 'arrow', group: 'extras', text: 'Freccia per segnale a destra' },
+    { id: 'ava', group: 'extras', text: 'Avanzamento', value: 'IT:AVA' },
+    { id: 'avv', group: 'extras', text: 'Avvio', value: 'IT:AVV' },
+    { id: 'avv2', group: 'extras', text: 'Avvio doppio, anche sul retro', value: 'IT:AVV' },
+    { id: 'i', group: 'extras', letter: 'I', text: 'Indicatore di direzione' },
+    { id: 'p', group: 'letters', letter: 'P', text: 'Tabella, permissivo', value: 'IT:P' },
+    { id: 'plum', group: 'letters', letter: 'P', text: 'Permissività temporanea', value: 'IT:PLum' },
+    { id: 'plumx', group: 'letters', letter: 'P', blink: true, text: 'P lampeggiante', value: 'IT:(PLum)' },
+    { id: 't', group: 'letters', letter: 'T', text: 'Chiamata telefonica', value: 'IT:T' },
+    { id: 'c', group: 'letters', letter: 'C', text: "Avanzamento mezzi d'opera", value: 'IT:C' },
+    { id: 'a', group: 'letters', letter: 'A', text: 'Via libera di blocco, posto impresenziato', value: 'IT:A' },
+    { id: 'ax', group: 'letters', letter: 'A', blink: true, text: 'A lampeggiante', value: 'IT:(A)' },
+    { id: 'd', group: 'letters', letter: 'D', text: 'Protezione di posto impresenziato', value: 'IT:D' },
+    { id: 'dx', group: 'letters', letter: 'D', blink: true, text: 'D lampeggiante', value: 'IT:(D)' },
+    { id: 'la', group: 'letters', letter: 'Λ', plan: 'L', blink: true, text: 'Prosecuzione itinerario', value: 'IT:(La)' },
+    { id: 'laf', group: 'letters', letter: 'Λ', plan: 'Lf', text: 'Manovra in modalità treno', value: 'IT:La' },
+    { id: 'x', group: 'letters', letter: 'X', text: 'Lettera X', value: 'IT:X' }
+];
+
+const SPEEDS = [
+    { id: '', text: 'Nessuno' },
+    { id: 'tri30', text: 'Triangolo, 30 km/h', type: 'IT:TRI', form: 'sign', speed: '30' },
+    { id: 'tri60', text: 'Triangolo, 60 km/h', type: 'IT:TRI', form: 'sign', speed: '60' },
+    { id: 'rap1', text: 'Rappel, 30 o 60 km/h', type: 'IT:RAP', form: 'light', speed: '30;60' },
+    { id: 'rap2', text: 'Rappel, 30, 60 o 100 km/h', type: 'IT:RAP', form: 'light', speed: '30;60;100' }
+];
+
+// I due esempi con gli aspetti dichiarati da segnalifs.it.
+const EXAMPLES = [
+    { text: '1 luce: R, G, Gx, V', lamps: ['r-g-v'], above: ['x'], below: [] },
+    { text: '2 luci: R, V, R/G, R/Gx, R/V', lamps: ['r-v', 'sp-g-v'], above: [], below: ['lambda', 'x', 'v'] }
+];
+
+// ---- Deviatoi ----
+
+const SWITCHES = [
+    { id: 'simple', text: 'Deviatoio semplice' },
+    { id: 'single_slip', text: 'Inglese semplice', value: 'single_slip' },
+    { id: 'double_slip', text: 'Inglese doppio', value: 'double_slip' },
+    { id: 'crossover', text: 'Comunicazione semplice' }
+];
+
+// Figure che si aggiungono al deviatoio. Per nessuna esiste un tag documentato.
+const SWITCH_PARTS = [
+    { id: 'heavy', text: 'Armamento pesante' },
+    { id: 'disc-info', text: 'Dischetto indicativo' },
+    { id: 'disc-stop', text: 'Dischetto imperativo' },
+    { id: 'trail', text: 'Indicatore, tallonabile' },
+    { id: 'notrail', text: 'Indicatore, intallonabile' },
+    { id: 'sid', text: 'Indicatore luminoso SID TM32' },
+    { id: 'dcf', text: 'Dispositivo contatto funghi (DCF)' },
+    { id: 'limit', text: 'Traversa limite' },
+    { id: 'limit-neg', text: 'Traversa limite negativa', note: 'Il giunto isolante del circuito di binario va su un nodo a parte: railway=vacancy_detection con railway:vacancy_detection=insulated_rail_joint.' }
+];
+
+// ---- Altri componenti: una figura, i suoi tag e i campi che la completano ----
+
+// key è il tag scritto dal campo; clean dice come ripulire il testo (vedi logic.js).
+const FIELDS = {
+    ref: { label: 'Numero o sigla', key: 'ref' },
+    km: { label: 'Progressiva chilometrica', key: 'railway:position:exact', clean: 'km', placeholder: '123+456' },
+    avv: { label: 'Con segnale di avvio', check: true, tags: [['railway:signal:departure:substitute_signal', 'IT:AVV']] },
+    routes: { label: "Numeri dell'indicatore di direzione", key: 'railway:signal:route:states', clean: 'list', placeholder: '1;2;3', tags: [['railway:signal:route', 'IT:ROUTE'], ['railway:signal:route:form', 'light']] },
+    crossings: { label: 'Quanti passaggi a livello protegge', key: 'railway:signal:crossing:protected_crossings', clean: 'number' },
+    track: { label: 'Numero del binario', key: 'railway:track_ref' },
+    usage: { label: 'Linea', key: 'usage', options: [['main', 'Principale'], ['branch', 'Secondaria']] },
+    service: { label: 'Uso del binario', key: 'service', options: [['', 'Non indicato'], ['siding', 'Precedenza o incrocio'], ['yard', 'Scalo o deposito'], ['spur', 'Raccordo'], ['crossover', 'Comunicazione']] },
+    box: { label: 'Tipo di apparato', key: 'railway:signal_box', options: [['yes', 'Non noto'], ['mechanical', 'Meccanico'], ['electric', 'Elettrico'], ['track_diagram', 'A itinerari, con quadro luminoso'], ['electronic', 'Elettronico']] },
+    name: { label: 'Nome', key: 'name' }
+};
+
+// signal: chiede verso e posizione. where: su quale oggetto OSM vanno i tag. none: perché non c'è un tag.
+const signalTags = (key, value, form) => [[`railway:signal:${key}`, value], [`railway:signal:${key}:form`, form]];
+const COMPONENTS = {
+    manovra: [
+        { id: 'low-light', signal: true, text: 'Segnale basso luminoso', info: 'Due luci orizzontali: fermata. Due luci verticali: passaggio consentito alla manovra.', tags: signalTags('shunting', 'IT:MAR', 'light'), fields: ['ref', 'km'] },
+        { id: 'low-turn', signal: true, text: 'Segnale basso girevole', info: 'Fanale meccanico che ruota: faccia a strisce diagonali fermata, faccia bianca passaggio consentito.', tags: signalTags('shunting', 'IT:MAR', 'semaphore'), fields: ['ref', 'km'] },
+        { id: 'low-virtual', text: 'Segnale basso virtuale', none: 'Esiste solo nella logica dell\'apparato: sul terreno non c\'è nulla da mappare.' },
+        { id: 'high', signal: true, text: 'Segnale alto di manovra', info: 'Schermo esagonale delle grandi stazioni. Striscia orizzontale: via impedita. Una o due strisce verticali: via libera.', tags: signalTags('shunting', 'IT:MAN', 'light'), fields: ['ref', 'km'] },
+        { id: 'stake', signal: true, text: 'Picchetto limite di manovra', info: 'Limite della stazione entro cui si possono svolgere le manovre.', tags: signalTags('shunting', 'IT:PLIM', 'sign'), fields: ['km'] },
+        { id: 'start-high', signal: true, text: 'Indicatore alto di partenza', info: 'Due luci bianche verticali, accese quando il segnale di partenza è a via libera.', tags: signalTags('departure', 'IT:PAR', 'light'), fields: ['ref', 'km', 'routes', 'avv'] },
+        { id: 'start-low', signal: true, text: 'Indicatore basso di partenza', info: 'Come quello alto, ma a terra. Il wiki italiano non distingue i due con un tag.', tags: signalTags('departure', 'IT:PAR', 'light'), fields: ['ref', 'km', 'routes', 'avv'] },
+        { id: 'pl', signal: true, text: 'Protezione propria PL', info: 'L\'albero di Natale: protegge passaggi a livello automatici sulle linee a semplice binario.', tags: signalTags('crossing', 'IT:CT', 'light'), fields: ['ref', 'km', 'crossings'] },
+        { id: 'pl-distant', signal: true, text: 'Avviso di protezione propria PL', info: 'Sta a distanza di frenatura dal segnale di protezione. Sul piano ha la stessa figura.', tags: signalTags('crossing_distant', 'IT:D_CT', 'light'), fields: ['ref', 'km', 'crossings'] }
+    ],
+    impianti: [
+        { id: 'track', where: 'Sulla way del binario', text: 'Binario in genere', tags: [['railway', 'rail']], fields: ['service', 'track'] },
+        { id: 'track-main', where: 'Sulla way del binario', text: 'Binario di corsa', tags: [['railway', 'rail']], fields: ['usage', 'track'] },
+        { id: 'stop', where: 'Sul nodo finale del binario', text: 'Binario tronco', info: 'Il tag descrive il paraurti in fondo al binario.', tags: [['railway', 'buffer_stop']], fields: [] },
+        { id: 'building', where: "Sull'area del fabbricato", text: 'Fabbricato', tags: [['building', 'yes']], fields: ['name'] },
+        { id: 'station', where: "Sull'area del fabbricato", text: 'Fabbricato viaggiatori', tags: [['building', 'train_station']], fields: [] },
+        { id: 'box', where: "Sull'area del fabbricato", text: 'Cabina di apparato centrale', tags: [['building', 'yes'], ['railway', 'signal_box']], fields: ['box', 'name'] },
+        { id: 'station-box', where: "Sull'area del fabbricato", text: 'Cabina addossata al fabbricato viaggiatori', info: 'Se la cabina è riconoscibile come edificio a sé, disegna due aree e usa le due figure separate.', tags: [['building', 'train_station'], ['railway', 'signal_box']], fields: ['box'] },
+        { id: 'turntable', where: "Sull'area circolare", text: 'Piattaforma girevole', tags: [['railway', 'turntable']], fields: ['ref'] },
+        { id: 'gauge', where: 'Su un nodo del binario', text: 'Sagoma limite', tags: [['railway', 'loading_gauge']], fields: [] },
+        { id: 'scale', where: 'Su un nodo del binario, al centro della pesa', text: 'Pesa o stadera a ponte', info: 'La portata scritta sul piano non ha un tag documentato.', tags: [['railway', 'track_scale']], fields: [] },
+        { id: 'gate', where: 'Su un nodo del binario', text: 'Cancello per chiusura raccordi', tags: [['barrier', 'gate']], fields: [] }
+    ]
+};
+
+if (typeof module !== 'undefined') module.exports = { LAMPS, ASPECTS, SYMBOLS, CATEGORIES, EXTRAS, SPEEDS, EXAMPLES, SWITCHES, SWITCH_PARTS, FIELDS, COMPONENTS };

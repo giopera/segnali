@@ -1,0 +1,163 @@
+// Dalla figura agli stati e ai tag. Nessun accesso alla pagina: lo usa anche test.js.
+if (typeof module !== 'undefined') Object.assign(globalThis, require('./data.js'));
+
+const canBeOff = lamp => lamp.colors.includes('OFF');
+
+// La prima luce è sempre accesa: se ne resta accesa una sola, è quella in alto.
+// Le figure con la luce spenta valgono quindi solo per le altre, che non sono mai rosse.
+const lampsFor = position => LAMPS.filter(l => position === 0 ? !canBeOff(l) : !l.colors.includes('R'));
+
+// Le luci (per indice) che mostrano l'aspetto, oppure null se queste figure non possono mostrarlo.
+function placeAspect(aspect, lamps) {
+    const search = (light, from) => {
+        if (light === aspect.lights.length) return lamps.slice(from).every(canBeOff) ? [] : null;
+        for (let i = from; i < lamps.length; i++) {
+            if (lamps[i].colors.includes(aspect.lights[light])) {
+                const rest = search(light + 1, i + 1);
+                if (rest) return [i, ...rest];
+            }
+            if (i === 0 || !canBeOff(lamps[i])) return null;
+        }
+        return null;
+    };
+    return search(0, 0);
+}
+
+function generateStates({ lamps, above, below }) {
+    const figures = lamps.map(id => LAMPS.find(l => l.id === id));
+    const possible = new Map(ASPECTS.map(a => [a.code, placeAspect(a, figures)]).filter(([, p]) => p));
+    const codes = new Set(), warnings = [];
+
+    // Una luce sola: la figura basta. Il giallo fa eccezione quando c'è il pallino sopra:
+    // il giallo può servire solo per il giallo/giallo, e il giallo da solo richiede la V rovesciata.
+    for (const code of ['R', 'Y', 'G']) {
+        if (possible.has(code) && !(code === 'Y' && above.includes('dot'))) codes.add(code);
+    }
+
+    // Più luci, o luci lampeggianti: solo se c'è il simbolo.
+    let declared = 0;
+    for (const [side, ids] of [['above', above], ['below', below]]) {
+        for (const symbol of SYMBOLS) {
+            const code = ids.includes(symbol.id) && symbol[side];
+            if (!code) continue;
+            const aspect = ASPECTS.find(a => a.code === code);
+            if (aspect.lights.length > 1) declared++;
+            if (possible.has(code)) codes.add(code);
+            else warnings.push(`${symbol.name} ${side === 'above' ? 'sopra' : 'sotto'}: dichiara ${aspect.plan}, che le luci scelte non possono mostrare. Non è stato aggiunto.`);
+        }
+    }
+
+    if (figures.length > 1 && !declared) {
+        if (figures.slice(1).every(canBeOff)) {
+            warnings.push('Le luci sotto la prima possono accendersi, ma nessun simbolo dice con quale aspetto. Controlla i simboli sopra e sotto il segnale.');
+        } else {
+            // Una luce che non si spegne mai fa parte di ogni aspetto, anche senza simboli.
+            for (const a of ASPECTS) if (a.lights.length > 1 && !a.code.includes('(') && possible.has(a.code)) codes.add(a.code);
+        }
+    }
+    if (above.includes('lambda') && !above.includes('dot')) {
+        warnings.push('Sopra il segnale la V rovesciata si usa solo insieme al pallino (giallo/giallo). Controlla la figura.');
+    }
+    if (above.includes('dot') && !above.includes('lambda') && possible.has('Y')) {
+        warnings.push('Pallino sopra senza V rovesciata: il giallo da solo non è tra gli aspetti.');
+    }
+
+    const aspects = ASPECTS.filter(a => codes.has(a.code)).map(a => ({ ...a, at: possible.get(a.code) }));
+    return { aspects, states: aspects.map(a => a.code).join(';'), warnings };
+}
+
+function suggestCategory(aspects) {
+    const red = aspects.some(a => a.lights[0] === 'R'), yellow = aspects.some(a => a.lights.includes('Y'));
+    return !red ? 'distant' : yellow ? 'combined' : 'main';
+}
+
+function checkCategory(category, aspects, count) {
+    const warnings = [], has = color => aspects.some(a => a.lights.includes(color));
+    if (category === 'distant') {
+        if (has('R')) warnings.push('Un segnale di avviso non mostra mai il rosso.');
+        if (aspects.some(a => a.code === 'Y-Y')) warnings.push('Il giallo/giallo esiste solo sui segnali con avviso accoppiato.');
+        if (count > 2) warnings.push('Un segnale di avviso ha al massimo due luci.');
+    }
+    if (category === 'main' && has('Y')) warnings.push('Un segnale di 1ª categoria senza avviso accoppiato mostra solo R, V e R/V.');
+    if (category === 'combined' && !has('R')) warnings.push('Un segnale di 1ª categoria deve poter mostrare il rosso.');
+    if (category === 'main_repeated' && count > 1) warnings.push('I ripetitori hanno di solito una sola luce.');
+    return warnings;
+}
+
+const CLEAN = {
+    text: s => (s || '').replace(/\s+/g, ' ').trim(),
+    list: s => CLEAN.text(s).split(/[\s,;]+/).filter(Boolean).join(';'),
+    number: s => CLEAN.text(s).replace(/\D/g, ''),
+    // 123+456 e 123,456 diventano 123.456
+    km: s => CLEAN.text(s).replace(/^(\d+)\s*[+,]\s*(\d+)$/, '$1.$2')
+};
+
+// left e right si riferiscono al verso della way: se il segnale vale nel verso opposto si scambiano.
+function placeTags({ direction, side, gantry }) {
+    const flip = { left: 'right', right: 'left' };
+    return [
+        ['railway:signal:direction', direction],
+        ['railway:signal:position', gantry ? 'bridge' : direction === 'backward' ? flip[side] : side]
+    ];
+}
+
+function buildTags(o) {
+    const key = `railway:signal:${o.category}`, tags = [['railway', 'signal'], ...placeTags(o)];
+    const add = (k, v) => { if (v) tags.push([k, v]); };
+    add(key, `IT:${o.count}V`);
+    add(`${key}:form`, 'light');
+    add(`${key}:states`, o.states);
+    add(`${key}:shape`, o.tunnel ? 'no' : o.side === 'left' ? 'round' : 'square');
+    if (o.category !== 'distant') {
+        add(`${key}:function`, o.role);
+        if (o.role === 'entry' || o.role === 'exit') add(`${key}:function:${o.role}`, CLEAN.text(o.rolePosition).toUpperCase());
+        add(`${key}:arrow`, o.extras.includes('arrow') && 'yes');
+        const substitutes = EXTRAS.filter(e => e.value && o.extras.includes(e.id)).map(e => e.value);
+        add(`${key}:substitute_signal`, [...new Set(substitutes)].join(';'));
+        const speed = SPEEDS.find(s => s.id === o.speed);
+        if (speed && speed.type) {
+            add('railway:signal:speed_limit', speed.type);
+            add('railway:signal:speed_limit:form', speed.form);
+            add('railway:signal:speed_limit:speed', speed.speed);
+        }
+        if (o.extras.includes('i')) {
+            add('railway:signal:route', 'IT:ROUTE');
+            add('railway:signal:route:form', 'light');
+            add('railway:signal:route:states', CLEAN.list(o.routes));
+        }
+    }
+    add('ref', CLEAN.text(o.ref));
+    add('railway:position:exact', CLEAN.km(o.km));
+    return tags;
+}
+
+function buildSwitchTags(o) {
+    const type = SWITCHES.find(s => s.id === o.type), tags = [['railway', 'switch']], notes = [];
+    const add = (k, v) => { if (v) tags.push([k, v]); };
+    add('railway:switch', type.value || 'default');
+    if (!type.value) add('railway:turnout_side', o.side);
+    add('railway:maxspeed:diverging', CLEAN.number(o.speed));
+    add('railway:switch:electric', o.electric);
+    add('railway:local_operated', o.local);
+    add('ref', CLEAN.text(o.ref));
+    if (o.type === 'crossover') notes.push('Una comunicazione sono due deviatoi: metti questi tag su entrambi i nodi, ognuno con il suo numero. La way che li unisce è railway=rail con service=crossover.');
+    const untagged = SWITCH_PARTS.filter(p => o.parts.includes(p.id));
+    if (untagged.length) notes.push(`Senza un tag documentato, quindi non scritti: ${untagged.map(p => p.text.toLowerCase().replace('sid tm32', 'SID TM32').replace('(dcf)', '(DCF)')).join('; ')}.`);
+    for (const p of untagged) if (p.note) notes.push(p.note);
+    return { tags, notes };
+}
+
+function buildComponentTags(component, values) {
+    if (component.none) return { tags: [], notes: [component.none] };
+    const tags = component.signal ? [['railway', 'signal'], ...placeTags(values)] : [];
+    tags.push(...component.tags);
+    for (const id of component.fields) {
+        const field = FIELDS[id], value = field.check ? values[id] : CLEAN[field.clean || 'text'](values[id]);
+        if (!value) continue;
+        tags.push(...(field.tags || []));
+        if (field.key) tags.push([field.key, value]);
+    }
+    return { tags, notes: [] };
+}
+
+if (typeof module !== 'undefined') module.exports = { lampsFor, generateStates, suggestCategory, checkCategory, buildTags, buildSwitchTags, buildComponentTags };

@@ -1,154 +1,297 @@
-document.addEventListener('DOMContentLoaded', () => {
-    const lightCountSelect = document.getElementById('light-count');
-    const lightGalleriesDiv = document.getElementById('light-galleries');
-    const generateStatesButton = document.getElementById('generate-states');
-    const outputTextarea = document.getElementById('output');
-    const complementsContainer = document.getElementById('complements-container');
+const $ = id => document.getElementById(id);
+const state = {
+    tab: 'segnali', count: 1, lamps: ['r-g-v', 'sp-g-v', 'sp-g-v'], above: [], below: [], extras: [], speed: '', category: '', shown: '',
+    parts: [], switchType: 'simple', component: { manovra: 'low-light', impianti: 'track' }
+};
 
-    const populateComplements = () => {
-        complementarySymbols.forEach(symbol => {
-            const item = document.createElement('div');
-            item.classList.add('complement-item');
-            item.innerHTML = `
-                <div class="complement-item-main">
-                    <img src="${symbol.imageUrl}" alt="${symbol.description}">
-                    <label for="comp-${symbol.id}">${symbol.description}</label>
-                </div>
-                <div class="complement-item-options">
-                    <div class="checkbox-main-group">
-                        <input type="checkbox" id="pos-${symbol.id}-above" name="pos-${symbol.id}" value="above">
-                        <label for="pos-${symbol.id}-above">Sopra</label>
-                        <input type="checkbox" id="pos-${symbol.id}-below" name="pos-${symbol.id}" value="below">
-                        <label for="pos-${symbol.id}-below">Sotto</label>
-                    </div>
-                </div>
-            `;
-            complementsContainer.appendChild(item);
-        });
-    };
+// ---- Scelte ----
 
-    const updateLightGalleries = () => {
-        const count = parseInt(lightCountSelect.value, 10);
-        lightGalleriesDiv.innerHTML = '';
-        for (let i = 1; i <= count; i++) {
-            const galleryDiv = document.createElement('div');
-            galleryDiv.classList.add('light-gallery');
-            galleryDiv.innerHTML = `<div class="title">Light ${i}</div><div class="gallery-content" id="gallery-${i}"></div>`;
-            lightGalleriesDiv.appendChild(galleryDiv);
+function tile({ type, name, value, checked, disabled, art, text, label }) {
+    const el = document.createElement('label');
+    el.className = 'tile';
+    el.innerHTML = `<input type="${type}"><span class="figure">${art}</span><span class="text"></span>`;
+    const input = el.firstChild;
+    Object.assign(input, { name, value, checked, disabled: !!disabled });
+    if (label) input.setAttribute('aria-label', label);
+    el.lastChild.textContent = text;
+    return el;
+}
 
-            const galleryContent = document.getElementById(`gallery-${i}`);
-            lightBehaviors.forEach(behavior => {
-                const item = document.createElement('div');
-                item.classList.add('gallery-item');
-                item.dataset.behaviorId = behavior.id;
-                item.innerHTML = `
-                    <img src="${behavior.imageUrl}" alt="${behavior.description}">
-                    <p>${behavior.description}</p>
-                `;
-                item.addEventListener('click', () => {
-                    galleryContent.querySelectorAll('.gallery-item').forEach(el => el.classList.remove('selected'));
-                    item.classList.add('selected');
-                });
-                galleryContent.appendChild(item);
-            });
+const planLetter = { R: 'R', Y: 'G', G: 'V', OFF: 'spenta' };
+const planCode = code => ASPECTS.find(a => a.code === code).plan;
+
+function renderCount() {
+    $('count').innerHTML = [1, 2, 3].map(n =>
+        `<label><input type="radio" name="count" value="${n}" ${n === state.count ? 'checked' : ''}><span>${n}</span></label>`).join('');
+}
+
+function renderLamps() {
+    const names = state.count === 1 ? ['La luce'] : ['Prima luce, in alto', 'Seconda luce', 'Terza luce'];
+    $('lamps').replaceChildren(...names.slice(0, state.count).map((name, i) => {
+        const set = document.createElement('fieldset');
+        set.innerHTML = '<legend></legend><p class="hint"></p><div class="tiles lamps"></div>';
+        set.firstChild.textContent = name;
+        for (const lamp of lampsFor(i)) {
+            const [normal, ...others] = lamp.colors.map(c => planLetter[c]);
+            set.lastChild.append(tile({
+                type: 'radio', name: `lamp-${i}`, value: lamp.id, checked: state.lamps[i] === lamp.id,
+                art: svg('-23 -23 46 46', drawLamp(lamp)), label: lamp.text,
+                text: others.length ? `${normal} → ${others.join(', ')}` : `sempre ${normal}`
+            }));
         }
+        return set;
+    }));
+    describeLamps();
+}
+
+function describeLamps() {
+    document.querySelectorAll('#lamps .hint').forEach((p, i) => {
+        p.textContent = `${LAMPS.find(l => l.id === state.lamps[i]).text}.`;
+    });
+}
+
+function renderSymbols() {
+    for (const side of ['above', 'below']) {
+        const fits = s => s[side] && ASPECTS.find(a => a.code === s[side]).lights.length <= state.count;
+        // Un aspetto con più luci di quelle del segnale non è possibile: il simbolo si toglie.
+        state[side] = state[side].filter(id => fits(SYMBOLS.find(s => s.id === id)));
+        $(side).replaceChildren(...SYMBOLS.filter(s => s[side]).map(s => tile({
+            type: 'checkbox', name: side, value: s.id, checked: state[side].includes(s.id), disabled: !fits(s),
+            art: svg('-18 -12 36 24', drawSymbol(s.id)), text: planCode(s[side]), label: `${s.name}: aspetto ${planCode(s[side])}`
+        })));
+    }
+}
+
+function renderExtras() {
+    for (const group of ['extras', 'letters']) {
+        $(group).replaceChildren(...EXTRAS.filter(e => e.group === group).map(e => tile({
+            type: 'checkbox', name: 'extras', value: e.id, checked: state.extras.includes(e.id), text: e.text,
+            art: svg('-21 -18 42 36', e.blink ? fieldExtra(e.id) : planExtra(e.id))
+        })));
+    }
+    $('speed').replaceChildren(...SPEEDS.map(s => tile({
+        type: 'radio', name: 'speed', value: s.id, checked: state.speed === s.id, text: s.text,
+        art: svg('-21 -18 42 36', s.id ? planExtra(s.id) : '')
+    })));
+}
+
+function renderSwitch() {
+    $('switch-type').replaceChildren(...SWITCHES.map(s => tile({
+        type: 'radio', name: 'switch-type', value: s.id, checked: state.switchType === s.id, text: s.text, art: svg('0 0 60 46', SWITCH_ICON[s.id])
+    })));
+    $('switch-parts').replaceChildren(...SWITCH_PARTS.map(p => tile({
+        type: 'checkbox', name: 'parts', value: p.id, checked: state.parts.includes(p.id), text: p.text, art: svg('-21 -18 42 36', PART_ART[p.id])
+    })));
+}
+
+function renderFields(tab) {
+    const component = COMPONENTS[tab].find(c => c.id === state.component[tab]);
+    const box = $(`${tab}-fields`);
+    const place = component.signal ? `
+        <label>Lato del binario<select name="side"><option value="left">Sinistra</option><option value="right">Destra</option></select></label>
+        <label>Il segnale vale<select name="direction"><option value="forward">Nel verso della way</option><option value="backward">Nel verso opposto alla way</option></select></label>` : '';
+    const kept = Object.fromEntries([...box.querySelectorAll('[name]')].map(el => [el.name, el.type === 'checkbox' ? el.checked : el.value]));
+    box.innerHTML = place + (component.fields || []).map(id => {
+        const f = FIELDS[id];
+        if (f.check) return `<label class="check"><input type="checkbox" name="${id}"> ${f.label}</label>`;
+        if (f.options) return `<label>${f.label}<select name="${id}">${f.options.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>`;
+        return `<label>${f.label}<input type="text" name="${id}" placeholder="${f.placeholder || ''}"></label>`;
+    }).join('');
+    // Cambiando figura restano i valori dei campi in comune.
+    for (const el of box.querySelectorAll('[name]')) {
+        if (!(el.name in kept)) continue;
+        if (el.type === 'checkbox') el.checked = kept[el.name]; else el.value = kept[el.name];
+    }
+}
+
+function renderComponents(tab) {
+    $(`${tab}-tiles`).replaceChildren(...COMPONENTS[tab].map(c => tile({
+        type: 'radio', name: `component-${tab}`, value: c.id, checked: state.component[tab] === c.id, text: c.text, art: svg('0 0 100 80', COMPONENT_ART[c.id])
+    })));
+    renderFields(tab);
+}
+
+// ---- Risultato ----
+
+// Ogni scheda dà la figura, i tag e gli avvisi; solo i segnali hanno anche gli aspetti.
+function signalResult() {
+    const lamps = state.lamps.slice(0, state.count);
+    const { aspects, states, warnings } = generateStates({ lamps, above: state.above, below: state.below });
+    const suggested = suggestCategory(aspects);
+    $('category').options[0].textContent = `Dalla figura: ${CATEGORIES[suggested]}`;
+    const category = state.category || suggested, role = $('role').value;
+    $('extras-section').hidden = category === 'distant';
+    $('routes-label').hidden = !state.extras.includes('i');
+    $('role-label').hidden = role !== 'entry' && role !== 'exit';
+
+    // Un avviso non ha segnali integrativi: le scelte restano, ma non entrano nel risultato.
+    const extras = category === 'distant' ? [] : state.extras, speed = category === 'distant' ? '' : state.speed;
+    const o = {
+        category, states, role, extras, speed, count: state.count,
+        side: $('side').value, direction: $('direction').value, tunnel: $('tunnel').checked, gantry: $('gantry').checked,
+        routes: $('routes').value, rolePosition: $('role-position').value, ref: $('ref').value, km: $('km').value
     };
+    const tags = buildTags(o);
+    const number = (tags.find(([k]) => k === 'railway:signal:route:states') || ['', ''])[1].split(';')[0].replace(/[^\w]/g, '');
+    const shown = aspects.find(a => a.code === state.shown) || aspects[0];
 
-    const cartesian = (...args) => {
-        const r = [], max = args.length - 1;
-        function helper(arr, i) {
-            for (let j = 0, l = args[i].length; j < l; j++) {
-                const a = arr.slice(0);
-                a.push(args[i][j]);
-                if (i === max) r.push(a);
-                else helper(a, i + 1);
-            }
-        }
-        helper([], 0);
-        return r;
+    $('field').innerHTML = shown ? drawField(shown, { ...o, number }) : '';
+    $('aspects').innerHTML = aspects.map(a => `<li><button type="button" data-aspect="${a.code}" aria-pressed="${a === shown}">
+        ${smallSignal(a, o)}<span><b>${a.plan}</b> <code>${a.code}</code><small>${a.text}</small></span></button></li>`).join('');
+    $('states').textContent = states;
+    return {
+        tags, plan: drawPlan({ ...o, lamps: lamps.map(id => LAMPS.find(l => l.id === id)), above: state.above, below: state.below }),
+        warnings: [...warnings, ...checkCategory(category, aspects, state.count)], where: 'Su un nodo del binario, dove si trova il segnale.'
     };
+}
 
-    const stateToFilename = (state) => {
-        let filename = state.toLowerCase();
-        
-        // Handle special multi-blinks first
-        if (filename.includes('(g-v)')) {
-            filename = filename.replace('(g-v)', 'gxvx100');
-        } else if (filename.includes('(g)-(v)')) {
-            filename = filename.replace('(g)-(v)', 'gxvx');
-        }
+function switchResult() {
+    const simple = state.switchType === 'simple', slip = state.switchType.endsWith('slip');
+    $('normal-label').hidden = !simple;
+    $('switch-side-label').hidden = slip;
+    const speed = CLEAN.number($('switch-speed').value), o = { type: state.switchType, side: $('switch-side').value, normal: $('normal').value, speed, parts: state.parts };
+    const { tags, notes } = buildSwitchTags({ ...o, electric: $('switch-electric').value, local: $('switch-local').value, ref: $('switch-ref').value });
+    return { tags, warnings: notes, plan: drawSwitch(o), where: 'Sul nodo dove i binari si dividono.' };
+}
 
-        // Handle single blinks
-        filename = filename.replace(/\(r\)/g, 'rx');
-        filename = filename.replace(/\(g\)/g, 'gx');
-        filename = filename.replace(/\(v\)/g, 'vx');
-
-        // Remove separators and any remaining parens
-        filename = filename.replace(/[-+~()]/g, '');
-
-        return filename;
+function componentResult(tab) {
+    const component = COMPONENTS[tab].find(c => c.id === state.component[tab]);
+    const values = Object.fromEntries([...$(`${tab}-fields`).querySelectorAll('[name]')].map(el => [el.name, el.type === 'checkbox' ? el.checked : el.value]));
+    const { tags, notes } = buildComponentTags(component, values);
+    $(`${tab}-info`).textContent = component.info || '';
+    return {
+        tags, warnings: notes, plan: svg('0 0 100 80', COMPONENT_ART[component.id], component.text),
+        where: component.where ? `${component.where}.` : component.signal ? 'Su un nodo del binario, dove si trova il segnale.' : ''
     };
+}
 
-    const generateStates = () => {
-        const count = parseInt(lightCountSelect.value, 10);
-        const selectedBehaviors = [];
-        for (let i = 1; i <= count; i++) {
-            const selectedItem = document.querySelector(`#gallery-${i} .gallery-item.selected`);
-            if (selectedItem) {
-                const behaviorId = selectedItem.dataset.behaviorId;
-                const behavior = lightBehaviors.find(b => b.id === behaviorId);
-                selectedBehaviors.push(behavior);
-            } else {
-                alert(`Please select a behavior for Light ${i}.`);
-                return;
-            }
-        }
+function update() {
+    const signals = state.tab === 'segnali';
+    const { tags, plan, warnings, where } = signals ? signalResult() : state.tab === 'deviatoi' ? switchResult() : componentResult(state.tab);
+    document.querySelectorAll('[data-signals]').forEach(el => { el.hidden = !signals; });
+    $('result').dataset.tab = state.tab;
+    $('plan').innerHTML = plan;
+    $('tags').textContent = tags.map(([k, v]) => `${k}=${v}`).join('\n');
+    $('tags-box').hidden = !tags.length;
+    $('where').textContent = where;
+    $('warnings').replaceChildren(...warnings.map(text => {
+        const p = document.createElement('p');
+        p.textContent = text;
+        return p;
+    }));
+}
 
-        const aspectLists = selectedBehaviors.map(b => b.aspects);
-        let baseCombinations = cartesian(...aspectLists);
-        
-        baseCombinations = baseCombinations.filter(combo => {
-            for (let i = 0; i < combo.length - 1; i++) {
-                if (combo[i] === 'OFF' && combo[i+1] !== 'OFF') {
-                    return false;
-                }
-            }
-            return true;
-        });
+function renderAll() {
+    renderCount();
+    renderLamps();
+    renderSymbols();
+    renderExtras();
+    renderSwitch();
+    Object.keys(COMPONENTS).forEach(renderComponents);
+    update();
+}
 
-        let generatedStates = new Set(baseCombinations.map(combo => {
-            return combo.filter(aspect => aspect !== 'OFF').join('-');
-        }).filter(state => state));
+// ---- Schede ----
 
-        const enabledComplements = Array.from(complementsContainer.querySelectorAll('input[type="checkbox"]:checked'))
-            .filter(cb => cb.id.startsWith('pos-'));
+const tabs = [...document.querySelectorAll('[role=tab]')];
 
+function showTab(id) {
+    state.tab = id;
+    for (const tab of tabs) {
+        const on = tab.dataset.tab === id;
+        tab.setAttribute('aria-selected', on);
+        tab.tabIndex = on ? 0 : -1;
+        $(`panel-${tab.dataset.tab}`).hidden = !on;
+    }
+    update();
+}
 
-        enabledComplements.forEach(cb => {
-            console.log("Complementary value: ", cb);
-            const symbolId = cb.id.replace('pos-', '').replace('-above', '').replace('-below', '');
-            
-            const symbol = complementarySymbols.find(s => s.id === symbolId);
-            if (symbol) {
-                const rule = symbol[cb.value];
-                if (rule && rule.adds) {
-                    rule.adds.forEach(state => generatedStates.add(state));
-                }
-            }
-        });
-        
-        const finalStates = Array.from(generatedStates).filter(state => 
-            validAspects.has(state) && state.split('-').length <= count
-        );
+const tabFromHash = () => (tabs.find(t => `#${t.dataset.tab}` === location.hash) || tabs[0]).dataset.tab;
 
-        outputTextarea.value = finalStates.join(';');
-    };
+// ---- Avvio ----
 
+$('category').innerHTML = '<option value=""></option>' + Object.entries(CATEGORIES).map(([id, text]) => `<option value="${id}">${text}</option>`).join('');
 
-    lightCountSelect.addEventListener('change', updateLightGalleries);
-    generateStatesButton.addEventListener('click', generateStates);
+$('examples').append(...EXAMPLES.map(example => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = example.text;
+    button.addEventListener('click', () => {
+        state.count = example.lamps.length;
+        example.lamps.forEach((id, i) => { state.lamps[i] = id; });
+        state.above = [...example.above];
+        state.below = [...example.below];
+        renderAll();
+    });
+    return button;
+}));
 
-    // Initial setup
-    populateComplements();
-    updateLightGalleries();
+$('form').addEventListener('submit', event => event.preventDefault());
+$('form').addEventListener('input', ({ target }) => {
+    const { name, value } = target;
+    if (name === 'count') {
+        state.count = Number(value);
+        renderLamps();
+        renderSymbols();
+    } else if (name.startsWith('lamp-')) {
+        state.lamps[Number(name.slice(5))] = value;
+        describeLamps();
+    } else if (name === 'above' || name === 'below' || name === 'extras') {
+        state[name] = target.checked ? [...state[name], value] : state[name].filter(id => id !== value);
+    } else if (name === 'parts') {
+        state.parts = target.checked ? [...state.parts, value] : state.parts.filter(id => id !== value);
+    } else if (name === 'speed') {
+        state.speed = value;
+    } else if (name === 'switch-type') {
+        state.switchType = value;
+    } else if (name.startsWith('component-')) {
+        const tab = name.slice(10);
+        state.component[tab] = value;
+        renderFields(tab);
+    } else if (target.id === 'category') {
+        state.category = value;
+    }
+    update();
 });
+
+document.querySelectorAll('[data-copy]').forEach(button => {
+    const label = button.textContent;
+    button.addEventListener('click', async () => {
+        const source = $(button.dataset.copy);
+        try {
+            await navigator.clipboard.writeText(source.textContent);
+            button.textContent = 'Copiato';
+        } catch {
+            // Senza permesso per gli appunti il testo resta selezionato, pronto per Ctrl+C.
+            getSelection().selectAllChildren(source);
+            button.textContent = 'Selezionato: copialo con Ctrl+C';
+        }
+        setTimeout(() => { button.textContent = label; }, 2000);
+    });
+});
+
+$('aspects').addEventListener('click', event => {
+    const button = event.target.closest('[data-aspect]');
+    if (!button) return;
+    state.shown = button.dataset.aspect;
+    update();
+    $('aspects').querySelector('[aria-pressed=true]').focus();
+});
+
+for (const tab of tabs) {
+    tab.addEventListener('click', () => {
+        history.replaceState(null, '', `#${tab.dataset.tab}`);
+        showTab(tab.dataset.tab);
+    });
+    tab.addEventListener('keydown', event => {
+        const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+        if (!step) return;
+        const next = tabs[(tabs.indexOf(tab) + step + tabs.length) % tabs.length];
+        next.click();
+        next.focus();
+    });
+}
+addEventListener('hashchange', () => showTab(tabFromHash()));
+
+renderAll();
+showTab(tabFromHash());
