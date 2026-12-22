@@ -34,8 +34,9 @@ go after that one. The result is an estimate, so the tags carry a `fixme`.
 
 ## Tabs
 
-Each tab has its own address: `#segnali`, `#deviatoi`, `#manovra`, `#impianti`, `#cartelli`, `#trazione`, `#guida`. A figure with no documented tag can be
-added to the drawing, but the page says so and writes nothing for it. To add a simple component, add an entry to
+Each tab has its own address: `#segnali`, `#deviatoi`, `#manovra`, `#impianti`, `#cartelli`, `#trazione`, `#guida`. A tag that the wiki
+does not document goes in `proposed`, not in `tags`: the page shows it apart, as a suggestion. New tags use the general
+signal categories with `yes`, not a national code. To add a simple component, add an entry to
 `COMPONENTS` in `data.js` and its drawing to `COMPONENT_ART` in `figures.js`, or in `signs.js` for a sign; a
 drawing can be a function of the field values. The signs are our own drawings, after the figures of the *Regolamento sui Segnali*; the icons of
 [OpenRailwayMap-vector](https://github.com/hiddewie/OpenRailwayMap-vector) (GPL-3.0-or-later) were used as a visual reference, no file was copied.

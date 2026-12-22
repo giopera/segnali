@@ -180,19 +180,19 @@ function switchResult() {
     $('switch-side-label').hidden = slip;
     const speed = CLEAN.number($('switch-speed').value), o = { type: state.switchType, side: $('switch-side').value, normal: $('normal').value, speed, parts: state.parts, keys: CLEAN.text($('switch-keys').value) };
     $('switch-keys-label').hidden = !SWITCH_PARTS.some(p => p.key && state.parts.includes(p.id));
-    const { tags, notes } = buildSwitchTags({ ...o, electric: $('switch-electric').value, local: $('switch-local').value, ref: $('switch-ref').value });
-    return { tags, warnings: notes, plan: drawSwitch(o), where: 'Sul nodo dove i binari si dividono.' };
+    const { tags, proposed, notes } = buildSwitchTags({ ...o, electric: $('switch-electric').value, local: $('switch-local').value, ref: $('switch-ref').value });
+    return { tags, proposed, warnings: notes, plan: drawSwitch(o), where: 'Sul nodo dove i binari si dividono.' };
 }
 
 function componentResult(tab) {
     const component = COMPONENTS[tab].find(c => c.id === state.component[tab]);
     const values = Object.fromEntries([...$(`${tab}-fields`).querySelectorAll('[name]')].map(el => [el.name, el.type === 'checkbox' ? el.checked : el.value]));
-    const { tags, notes } = buildComponentTags(component, values);
+    const { tags, proposed, notes } = buildComponentTags(component, values);
     $(`${tab}-info`).textContent = component.info || '';
     const field = FIELD_ART[component.id], clean = { ...values, ...cleanValues(component, values) };
     $('field').innerHTML = field ? svg('0 0 100 114', field(clean), `${component.text}, sul terreno`) : '';
     return {
-        tags, warnings: notes, plan: svg('0 0 100 80', componentArt(component.id, clean), component.text),
+        tags, proposed, warnings: notes, plan: svg('0 0 100 80', componentArt(component.id, clean), component.text),
         where: component.where ? `${component.where}.` : component.signal ? 'Su un nodo del binario, dove si trova il segnale.' : ''
     };
 }
@@ -248,7 +248,7 @@ function guideResult() {
 
 function update() {
     const signals = state.tab === 'segnali';
-    const { tags, plan, warnings, where } = signals ? signalResult() : state.tab === 'guida' ? guideResult() : state.tab === 'deviatoi' ? switchResult() : componentResult(state.tab);
+    const { tags, proposed = [], plan, warnings, where } = signals ? signalResult() : state.tab === 'guida' ? guideResult() : state.tab === 'deviatoi' ? switchResult() : componentResult(state.tab);
     document.querySelectorAll('[data-signals]').forEach(el => { el.hidden = !signals && state.tab !== 'guida'; });
     if (state.tab !== 'guida') $('guide-checks').hidden = true;
     $('field-figure').hidden = !(signals || FIELD_ART[state.component[state.tab]]);
@@ -259,6 +259,9 @@ function update() {
     $('plan').innerHTML = plan;
     $('tags').textContent = tags.map(([k, v]) => `${k}=${v}`).join('\n');
     $('tags-box').hidden = !tags.length;
+    $('proposed').textContent = proposed.map(([k, v]) => `${k}=${v}`).join('\n');
+    $('proposed-box').hidden = !proposed.length;
+    $('proposed-where').textContent = tags.length ? '' : where;
     $('where').textContent = where;
     $('warnings').replaceChildren(...warnings.map(text => {
         const p = document.createElement('p');

@@ -144,15 +144,22 @@ function buildSwitchTags(o) {
     if (!type.value) add('railway:turnout_side', o.side);
     add('railway:maxspeed:diverging', CLEAN.number(o.speed));
     const chosen = SWITCH_PARTS.filter(p => o.parts.includes(p.id));
-    add('railway:switch:electric', o.electric || (chosen.some(p => p.electric) && 'yes'));
-    add('railway:local_operated', o.local);
+    const drive = o.electric === 'yes' || chosen.some(p => p.electric), hand = !drive && chosen.some(p => p.hand);
+    add('railway:switch:electric', o.electric || (drive ? 'yes' : hand && 'no'));
+    add('railway:local_operated', o.local || (hand && 'yes'));
     for (const [k, v] of new Map(chosen.flatMap(p => p.tags || []))) add(k, v);
     add('ref', CLEAN.text(o.ref));
     if (o.type === 'crossover') notes.push('Una comunicazione sono due deviatoi: metti questi tag su entrambi i nodi, ognuno con il suo numero. La way che li unisce è railway=rail con service=crossover.');
-    const untagged = chosen.filter(p => !p.electric && !p.tags);
-    if (untagged.length) notes.push(`Senza un tag documentato, quindi non scritti: ${untagged.map(p => p.text[0].toLowerCase() + p.text.slice(1)).join('; ')}.`);
+    for (const [category, form] of new Map(chosen.filter(p => p.node).map(p => [p.node.join(), p.node])).values()) {
+        notes.push(`Su un nodo a parte, vicino allo scambio: ${[['railway', 'signal'], ...generic(category, form)].map(t => t.join('=')).join(', ')}.`);
+    }
+    const suggested = chosen.flatMap(p => p.proposed || []);
+    const proposed = [...new Set(suggested.map(([k]) => k))].map(key => [key, [...new Set(suggested.filter(([k]) => k === key).map(([, v]) => v))].join(';')]);
+    const trail = ['no', 'shunting', 'yes'].find(v => chosen.some(p => p.trail === v));
+    if (trail) proposed.push(['railway:switch:trailable', trail]);
+    proposed.push(...optional('railway:switch:lock:ref', chosen.some(p => p.key) && CLEAN.text(o.keys)));
     for (const p of chosen) if (p.note) notes.push(p.note);
-    return { tags, notes };
+    return { tags, proposed, notes };
 }
 
 // I valori dei campi come vanno nei tag; li usa anche il disegno.
@@ -160,17 +167,21 @@ const cleanValues = (component, values) => Object.fromEntries((component.fields 
     [id, FIELDS[id].check ? values[id] : CLEAN[FIELDS[id].clean || 'text'](values[id])]));
 
 function buildComponentTags(component, values) {
-    if (component.none) return { tags: [], notes: [component.none] };
-    const tags = component.signal ? [['railway', 'signal'], ...placeTags(values)] : [], clean = cleanValues(component, values);
-    tags.push(...(typeof component.tags === 'function' ? component.tags(clean) : component.tags));
-    for (const id of component.fields) {
+    if (component.none) return { tags: [], proposed: [], notes: [component.none] };
+    const place = component.signal ? [['railway', 'signal'], ...placeTags(values)] : [], clean = cleanValues(component, values);
+    const list = x => typeof x === 'function' ? x(clean) : x || [];
+    const documented = !!component.tags, tags = documented ? [...place, ...list(component.tags)] : [];
+    // Senza neanche un tag documentato, la proposta deve bastare da sola.
+    const proposed = documented ? [...list(component.proposed)] : [...place, ...list(component.proposed)];
+    const target = documented ? tags : proposed;
+    for (const id of component.fields || []) {
         const field = FIELDS[id], value = clean[id];
         if (!value) continue;
-        tags.push(...(field.tags || []));
-        if (field.key) tags.push([field.key, value]);
+        target.push(...(field.tags || []));
+        if (field.key) target.push([field.key, value]);
     }
-    const notes = component.fields.map(id => FIELDS[id].note && clean[id] && FIELDS[id].note(clean[id])).filter(Boolean);
-    return { tags, notes: [...(component.notes ? component.notes(clean) : []), ...notes] };
+    const notes = (component.fields || []).map(id => FIELDS[id].note && clean[id] && FIELDS[id].note(clean[id])).filter(Boolean);
+    return { tags, proposed, notes: [...(component.notes ? component.notes(clean) : []), ...notes] };
 }
 
 // ---- Guida: dai binari agli aspetti ----
