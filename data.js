@@ -145,37 +145,38 @@ const SWITCHES = [
     { id: 'crossover', text: 'Comunicazione semplice' }
 ];
 
-// Figure che si aggiungono al deviatoio. electric scrive railway:switch:electric, tags gli altri tag documentati; il resto è solo disegno.
+// Figure che si aggiungono al deviatoio. electric scrive railway:switch:electric, tags gli altri tag documentati, proposed le proposte.
+// trail dice se il deviatoio è tallonabile; node è il segnale da mettere su un nodo a parte; hand vale se non c'è una manovra elettrica.
 // key: fermadeviatoio a chiave, con il numero delle chiavi accanto.
 const LOCKABLE = [['railway:local_operated:lockable', 'yes']];
 const keyLocks = ['', '-right'].flatMap(rail => ['', '-control'].flatMap(control => ['', '-notrail'].map(trail => ({
-    id: `lock-key${rail}${control}${trail}`, key: true, tags: LOCKABLE, group: 'Fermadeviatoi a chiave',
+    id: `lock-key${rail}${control}${trail}`, key: true, tags: LOCKABLE, trail: trail ? 'no' : 'yes', proposed: [['railway:switch:lock', 'key']], group: 'Fermadeviatoi a chiave',
     text: `Sulla rotaia di ${rail ? 'destra' : 'sinistra'}, ${trail ? 'non tallonabile' : 'tallonabile'}${control ? ', con controllo elettrico' : ''}`
 }))));
 const SWITCH_PARTS = [
-    { id: 'drive-trail', group: 'Manovra', text: 'Manovra elettrica, tallonabile', electric: true },
-    { id: 'drive-half', group: 'Manovra', text: 'Manovra elettrica, non tallonabile per i treni', electric: true },
-    { id: 'drive-notrail', group: 'Manovra', text: 'Manovra elettrica, non tallonabile', electric: true },
-    { id: 'lever', group: 'Manovra', text: 'Leva per la manovra a mano' },
+    { id: 'drive-trail', group: 'Manovra', text: 'Manovra elettrica, tallonabile', electric: true, trail: 'yes' },
+    { id: 'drive-half', group: 'Manovra', text: 'Manovra elettrica, non tallonabile per i treni', electric: true, trail: 'shunting' },
+    { id: 'drive-notrail', group: 'Manovra', text: 'Manovra elettrica, non tallonabile', electric: true, trail: 'no' },
+    { id: 'lever', group: 'Manovra', text: 'Leva per la manovra a mano', hand: true },
     ...keyLocks,
-    { id: 'lock-electric-normal', group: 'Fermadeviatoi elettrici e controlli', text: 'Fermadeviatoio elettrico, posizione normale, tallonabile' },
-    { id: 'lock-electric-normal-notrail', group: 'Fermadeviatoi elettrici e controlli', text: 'Fermadeviatoio elettrico, posizione normale, intallonabile' },
-    { id: 'lock-electric', group: 'Fermadeviatoi elettrici e controlli', text: 'Fermadeviatoio elettrico, due posizioni, tallonabile' },
-    { id: 'lock-electric-notrail', group: 'Fermadeviatoi elettrici e controlli', text: 'Fermadeviatoio elettrico, due posizioni, intallonabile' },
-    { id: 'lock-external', group: 'Fermadeviatoi elettrici e controlli', text: 'Fermadeviatoio esterno alla manovra elettrica' },
-    { id: 'control', group: 'Fermadeviatoi elettrici e controlli', text: 'Controllo punte aghi' },
-    { id: 'control-trail', group: 'Fermadeviatoi elettrici e controlli', text: 'Controllo di tallonamento' },
-    { id: 'dcf', group: 'Fermadeviatoi elettrici e controlli', text: 'Dispositivo contatto funghi (DCF)' },
-    { id: 'disc-info', group: 'Segnali da deviatoio', text: 'Dischetto indicativo' },
-    { id: 'disc-stop', group: 'Segnali da deviatoio', text: 'Dischetto imperativo' },
-    { id: 'trail', group: 'Segnali da deviatoio', text: 'Indicatore, tallonabile' },
-    { id: 'notrail', group: 'Segnali da deviatoio', text: 'Indicatore, intallonabile' },
-    { id: 'indicator', group: 'Segnali da deviatoio', text: 'Indicatore, inglese doppio' },
-    { id: 'sid', group: 'Segnali da deviatoio', text: 'Indicatore luminoso SID TM32' },
-    { id: 'heavy', group: 'Armamento, riscaldamento e limiti', text: 'Armamento pesante' },
+    { id: 'lock-electric-normal', group: 'Fermadeviatoi elettrici e controlli', text: 'Fermadeviatoio elettrico, posizione normale, tallonabile', trail: 'yes', proposed: [['railway:switch:lock', 'electric']] },
+    { id: 'lock-electric-normal-notrail', group: 'Fermadeviatoi elettrici e controlli', text: 'Fermadeviatoio elettrico, posizione normale, intallonabile', trail: 'no', proposed: [['railway:switch:lock', 'electric']] },
+    { id: 'lock-electric', group: 'Fermadeviatoi elettrici e controlli', text: 'Fermadeviatoio elettrico, due posizioni, tallonabile', trail: 'yes', proposed: [['railway:switch:lock', 'electric']] },
+    { id: 'lock-electric-notrail', group: 'Fermadeviatoi elettrici e controlli', text: 'Fermadeviatoio elettrico, due posizioni, intallonabile', trail: 'no', proposed: [['railway:switch:lock', 'electric']] },
+    { id: 'lock-external', group: 'Fermadeviatoi elettrici e controlli', text: 'Fermadeviatoio esterno alla manovra elettrica', proposed: [['railway:switch:lock', 'external']] },
+    { id: 'control', group: 'Fermadeviatoi elettrici e controlli', text: 'Controllo punte aghi', proposed: [['railway:switch:position_detection', 'yes']] },
+    { id: 'control-trail', group: 'Fermadeviatoi elettrici e controlli', text: 'Controllo di tallonamento', proposed: [['railway:switch:trailing_detection', 'yes']] },
+    { id: 'dcf', group: 'Fermadeviatoi elettrici e controlli', text: 'Dispositivo contatto funghi (DCF)', proposed: [['railway:switch:position_detection', 'yes']] },
+    { id: 'disc-info', group: 'Segnali da deviatoio', text: 'Dischetto indicativo', node: ['switch', 'sign'] },
+    { id: 'disc-stop', group: 'Segnali da deviatoio', text: 'Dischetto imperativo', node: ['switch', 'sign'] },
+    { id: 'trail', group: 'Segnali da deviatoio', text: 'Indicatore, tallonabile', trail: 'yes', node: ['switch', 'sign'] },
+    { id: 'notrail', group: 'Segnali da deviatoio', text: 'Indicatore, intallonabile', trail: 'no', node: ['switch', 'sign'] },
+    { id: 'indicator', group: 'Segnali da deviatoio', text: 'Indicatore, inglese doppio', node: ['switch', 'sign'] },
+    { id: 'sid', group: 'Segnali da deviatoio', text: 'Indicatore luminoso SID TM32', node: ['switch', 'light'] },
+    { id: 'heavy', group: 'Armamento, riscaldamento e limiti', text: 'Armamento pesante', note: 'Proposta per l\'armamento pesante: railway:rail_weight sulla way, con il peso della rotaia in kg/m, se lo conosci.' },
     { id: 'heating', group: 'Armamento, riscaldamento e limiti', text: 'Riscaldamento', tags: [['railway:switch:heated', 'yes']] },
-    { id: 'limit', group: 'Armamento, riscaldamento e limiti', text: 'Traversa limite' },
-    { id: 'limit-neg', group: 'Armamento, riscaldamento e limiti', text: 'Traversa limite negativa', note: 'Il giunto isolante del circuito di binario va su un nodo a parte: railway=vacancy_detection con railway:vacancy_detection=insulated_rail_joint.' }
+    { id: 'limit', group: 'Armamento, riscaldamento e limiti', text: 'Traversa limite', node: ['fouling_point', 'sign'] },
+    { id: 'limit-neg', node: ['fouling_point', 'sign'], group: 'Armamento, riscaldamento e limiti', text: 'Traversa limite negativa', note: 'Il giunto isolante del circuito di binario va su un nodo a parte: railway=vacancy_detection con railway:vacancy_detection=insulated_rail_joint.' }
 ];
 
 const signalTags = (key, value, form) => [[`railway:signal:${key}`, value], [`railway:signal:${key}:form`, form]];
@@ -262,14 +263,31 @@ const FIELDS = {
     crossingDistantAspect: { label: 'Aspetto nel disegno', options: [['stop', 'Tre luci gialle: PL non protetto'], ['go', 'Due luci verdi: PL protetto']] }
 };
 
-// signal: chiede verso e posizione. where: su quale oggetto OSM vanno i tag. none: perché non c'è un tag.
+// signal: chiede verso e posizione. where: su quale oggetto OSM vanno i tag. none: perché non c'è niente da mappare.
+// tags: i tag documentati sul wiki. proposed: quelli che non lo sono, mostrati a parte come proposta.
 // tags può essere una funzione dei valori ripuliti; notes dà gli avvisi che dipendono dai valori.
 const LEVEL_CROSSING = [['railway', 'level_crossing'], ['crossing:barrier', 'yes']];
 const boardNotes = v => v.boardType === 'distance' && v.stripes > 4 ? ['Le tavole distanziometriche sono 4: controlla il numero di strisce.'] : [];
 const needsNumber = (a, b) => v => v[a] || v[b] ? [] : ['Scrivi almeno un numero: senza, il cartello non ha tag.'];
 const ranks = (key, field) => v => signalTags(key, `IT:${Math.min(3, (v[field] || '').split(';').length)}R`, 'sign');
 const ranksNote = field => v => (v[field] || '').split(';').length > 3 ? ['I ranghi documentati sono al massimo 3.'] : [];
-const undocumented = 'Il wiki italiano non documenta ancora un tag per questo cartello: qui c\'è solo la figura.';
+// I tag generali: la categoria è uguale in tutti i Paesi e yes vuol dire che non c'è un codice nazionale.
+const generic = (key, form = 'sign') => [[`railway:signal:${key}`, 'yes'], [`railway:signal:${key}:form`, form]];
+const optional = (key, value) => value ? [[key, value]] : [];
+// Dove inizia una zona non codificata finisce la protezione. L'avviso sta in una categoria a parte.
+const codedZone = (field, reverse) => {
+    const type = v => v[field].endsWith('End') !== reverse ? 'end' : 'start', distant = v => v[field].startsWith('Distant');
+    return {
+        tags: v => generic(distant(v) ? 'train_protection_distant' : 'train_protection').concat(distant(v) ? [] : [['railway:signal:train_protection:type', type(v)]]),
+        proposed: v => distant(v) ? [['railway:signal:train_protection_distant:type', type(v)]] : []
+    };
+};
+// I portali numerati delimitano a coppie il tratto in cui due zone elettriche si sovrappongono.
+const isolatedOverlap = field => ({
+    tags: v => [...generic('electricity'), ['railway:signal:electricity:caption', v[field]]],
+    proposed: v => [['railway:signal:electricity:type', ['I', 'III'].includes(v[field]) ? 'begin_of_isolated_overlap' : 'end_of_isolated_overlap']],
+    notes: () => ['Che i portali segnino inizio e fine della sovrapposizione è una nostra lettura. Il punto di sezionamento sul binario ha un tag suo: railway:electricity=joint.']
+});
 const etcsMarker = (key, value) => [['railway:signal:train_protection', 'ETCS:marker'], ...signalTags(`train_protection:${key}`, value, 'sign')];
 const etcsPower = type => [...signalTags('electricity', `ETCS:${type}`, 'sign'), ['railway:signal:electricity:type', type]];
 // I cartelli sono divisi in gruppi, mostrati uno sotto l'altro nella loro scheda.
@@ -283,7 +301,7 @@ const COMPONENTS = {
         { id: 'stake', signal: true, text: 'Picchetto limite di manovra', info: 'Limite della stazione entro cui si possono svolgere le manovre.', tags: signalTags('shunting', 'IT:PLIM', 'sign'), fields: ['km'] },
         { id: 'start-high', signal: true, text: 'Indicatore alto di partenza', info: 'Due luci bianche verticali, accese quando il segnale di partenza è a via libera.', tags: signalTags('departure', 'IT:PAR', 'light'), fields: ['ref', 'km', 'routes', 'avv'] },
         { id: 'start-low', signal: true, text: 'Indicatore basso di partenza', info: 'Come quello alto, ma a terra. Il wiki italiano non distingue i due con un tag.', tags: signalTags('departure', 'IT:PAR', 'light'), fields: ['ref', 'km', 'routes', 'avv'] },
-        { id: 'hump', text: 'Segnale per sella di lancio', info: 'Schermo ottagonale. Striscia orizzontale: fermata. Obliqua: velocità ridotta. Verticale: velocità normale.', fields: ['humpAspect'], none: 'Per questo segnale non c\'è un tag documentato in Italia. La sella si indica con railway:yard:hump=yes sullo scalo.' },
+        { id: 'hump', text: 'Segnale per sella di lancio', info: 'Schermo ottagonale. Striscia orizzontale: fermata. Obliqua: velocità ridotta. Verticale: velocità normale.', fields: ['humpAspect'], signal: true, tags: v => [...generic('humping', 'light')], proposed: [['railway:signal:humping:states', 'stop;push_slow;push']], notes: () => ['La sella si indica con railway=hump_yard, su un nodo del binario nel punto più alto.'] },
         { id: 'pl', signal: true, text: 'Protezione propria PL', info: 'L\'albero di Natale: protegge passaggi a livello automatici sulle linee a semplice binario.', tags: signalTags('crossing', 'IT:CT', 'light'), fields: ['crossingAspect', 'ref', 'km', 'crossings'] },
         { id: 'pl-distant', signal: true, text: 'Avviso di protezione propria PL', info: 'Sta a distanza di frenatura dal segnale di protezione. Sul piano ha la stessa figura.', tags: signalTags('crossing_distant', 'IT:D_CT', 'light'), fields: ['crossingDistantAspect', 'ref', 'km', 'crossings'] }
     ],
@@ -296,8 +314,8 @@ const COMPONENTS = {
             { id: 'two-way', where: 'Sulla way del binario', text: 'Marcia nei due sensi', info: 'Questi tag valgono per la linea a semplice binario. Su un binario di una linea a più binari usa railway:bidirectional=regular.', tags: [['railway', 'rail'], ['railway:preferred_direction', 'both']], fields: ['usage', 'track'] },
             { id: 'joint-one', where: 'Su un nodo del binario', text: 'Giunto isolante su una rotaia', tags: [['railway', 'vacancy_detection'], ['railway:vacancy_detection', 'insulated_rail_joint']], fields: ['ref'] },
             { id: 'joint-two', where: 'Su un nodo del binario', text: 'Giunto isolante su due rotaie', tags: [['railway', 'vacancy_detection'], ['railway:vacancy_detection', 'insulated_rail_joint']], fields: ['ref'] },
-            { id: 'circuit', text: 'Numero del circuito di binario', info: 'Il numero nel cerchio individua il tratto tra due giunti isolanti, non il binario.', fields: ['circuit'], none: 'Il circuito di binario non ha un tag. Si mappano i giunti isolanti ai suoi estremi.' },
-            { id: 'pedal', text: 'Pedale', info: 'Avverte del passaggio di un treno in un punto del binario.', fields: ['pedal'], none: 'Per i pedali non c\'è un tag documentato: qui c\'è solo la figura.' }
+            { id: 'circuit', text: 'Numero del circuito di binario', info: 'Il numero nel cerchio individua il tratto tra due giunti isolanti, non il binario.', fields: ['circuit'], where: 'Sulla way del binario, tra i due giunti isolanti', tags: [['railway:block_section', 'track_circuit']], proposed: v => optional('railway:block_section:ref', v.circuit), notes: () => ['Il numero non va in ref, che è della linea o del binario.'] },
+            { id: 'pedal', text: 'Pedale', info: 'Avverte del passaggio di un treno in un punto del binario.', fields: ['pedal'], where: 'Su un nodo del binario', proposed: [['railway', 'vacancy_detection'], ['railway:vacancy_detection', 'treadle']], notes: () => ['railway=vacancy_detection è documentato per i giunti isolanti e i contaassi. Il valore treadle è una proposta.'] }
         ]),
         ...group('Passaggi a livello', [
             { id: 'lc-local', text: 'PL manovrato sul posto', tags: [...LEVEL_CROSSING, ['crossing:activation', 'local']], fields: ['lcRef', 'km', 'emergencyPhone'] },
@@ -309,15 +327,15 @@ const COMPONENTS = {
             { id: 'lc-four', text: 'PL a quattro semibarriere, con segnali stradali', info: 'Quattro bracci, due in entrata e due in uscita. Le punte accanto alle manovre sono i segnali luminosi stradali.', tags: [['railway', 'level_crossing'], ['crossing:barrier', 'double_half'], ['crossing:light', 'yes']], fields: ['lcRef', 'km', 'emergencyPhone', 'paipl'] }
         ]).map(c => ({ where: 'Sul nodo tra binario e strada', ...c })),
         ...group('Apparecchiature', [
-            { id: 'keybox', text: 'Unità bloccabile o trasmettichiave', info: 'Custodisce la chiave che sblocca la manovra a mano o il fermadeviatoio. La sigla e il numero della chiave sono scritti sul piano.', fields: ['keyboxName', 'keys'], none: 'Per questo dispositivo non c\'è un tag documentato: qui c\'è solo la figura.' },
-            { id: 'ground-lever', text: 'Leva a terra con serratura', fields: ['lever', 'keys'], none: 'Per la leva a terra non c\'è un tag documentato: qui c\'è solo la figura.' },
-            { id: 'bar', text: 'Sbarra fermacarri', fields: ['barLock', 'keys'], none: 'Per la sbarra fermacarri non c\'è un tag documentato.' },
-            { id: 'derail-one', where: 'Su un nodo del binario', text: 'Scarpa fermacarri, una rotaia', tags: [['railway', 'derail'], ['railway:derail', 'wedge']], fields: ['ref', 'lock', 'keys'] },
-            { id: 'derail-two', where: 'Su un nodo del binario', text: 'Scarpa fermacarri, due rotaie', tags: [['railway', 'derail'], ['railway:derail', 'wedge']], fields: ['ref', 'lock', 'keys'] },
+            { id: 'keybox', text: 'Unità bloccabile o trasmettichiave', info: 'Custodisce la chiave che sblocca la manovra a mano o il fermadeviatoio. La sigla e il numero della chiave sono scritti sul piano.', fields: ['keyboxName', 'keys'], where: 'Su un nodo accanto al binario', proposed: v => [['railway', 'key_switch'], ...optional('ref', v.keyboxName), ...optional('railway:key_switch:ref', v.keys)], notes: () => ['railway=key_switch è già usato più di 300 volte in OSM, soprattutto per i comandi a chiave dei passaggi a livello.'] },
+            { id: 'ground-lever', text: 'Leva a terra con serratura', fields: ['lever', 'keys'], where: 'Su un nodo accanto al binario', proposed: v => [['railway', 'ground_frame'], ['railway:local_operated:lockable', 'yes'], ...optional('railway:ground_frame:key_ref', v.keys)], notes: () => ['railway=ground_frame è già usato in OSM, ma solo una decina di volte.'] },
+            { id: 'bar', text: 'Sbarra fermacarri', fields: ['barLock', 'keys'], where: 'Su un nodo del binario', proposed: v => [['railway', 'wheel_stop'], ...(v.barLock ? [['railway:local_operated:lockable', 'yes']] : []), ...optional('railway:wheel_stop:key_ref', v.keys)], notes: () => ['railway=wheel_stop è già usato in OSM, ma solo una decina di volte.'] },
+            { id: 'derail-one', where: 'Su un nodo del binario', text: 'Scarpa fermacarri, una rotaia', tags: [['railway', 'derail'], ['railway:derail', 'wedge']], proposed: v => v.lock ? [['railway:local_operated:lockable', 'yes'], ...optional('railway:derail:key_ref', v.keys)] : [], fields: ['ref', 'lock', 'keys'] },
+            { id: 'derail-two', where: 'Su un nodo del binario', text: 'Scarpa fermacarri, due rotaie', tags: [['railway', 'derail'], ['railway:derail', 'wedge']], proposed: v => v.lock ? [['railway:local_operated:lockable', 'yes'], ...optional('railway:derail:key_ref', v.keys)] : [], fields: ['ref', 'lock', 'keys'] },
             { id: 'gate', where: 'Su un nodo del binario', text: 'Cancello per chiusura raccordi', tags: [['barrier', 'gate']], fields: [] },
             { id: 'phone', where: 'Su un nodo accanto al binario', text: 'Posto telefonico', tags: [['railway', 'phone']], fields: ['ref'] },
             { id: 'phone-booth', where: 'Su un nodo accanto al binario', text: 'Posto telefonico in garitta', tags: [['railway', 'phone']], fields: ['ref'] },
-            { id: 'trolley', text: 'Posto di liberazione carrelli', info: 'Posto di stabilizzazione e liberazione per la circolazione dei carrelli.', none: 'Per questo posto non c\'è un tag documentato.' }
+            { id: 'trolley', text: 'Posto di liberazione carrelli', info: 'Posto di stabilizzazione e liberazione per la circolazione dei carrelli.', where: 'Su un nodo accanto al binario', proposed: [['railway', 'trolley_release']], notes: () => ['Per questo posto non c\'è niente di simile in OSM: il nome è una proposta.'] }
         ]),
         ...group('Fabbricati e impianti', [
             { id: 'building', where: "Sull'area del fabbricato", text: 'Fabbricato', tags: [['building', 'yes']], fields: ['name'] },
@@ -355,68 +373,68 @@ const COMPONENTS = {
             { id: 'board-pl', signal: true, text: 'Tavola: PL senza barriere', info: 'Preannuncia il segnale di protezione di un passaggio a livello senza barriere.', tags: signalTags('distant', 'IT:PROTECTION_LCWB', 'sign'), fields: [] },
             { id: 'board-stop', signal: true, text: 'Tavola: Stop marker', info: 'Preannuncia uno Stop marker. I triangoli indicano il binario.', tags: signalTags('distant', 'IT:SM', 'sign'), fields: ['triangles'] },
             { id: 'board-location', signal: true, text: 'Tavola: Location marker', info: 'Preannuncia un Location marker. I triangoli indicano il binario.', tags: signalTags('distant', 'IT:LM', 'sign'), fields: ['triangles'] },
-            { id: 'board-crossing', text: 'Tavola: passaggio a livello', info: 'Preannuncia un passaggio a livello.', none: undocumented },
-            { id: 'board-slow', text: 'Tavola: rallentamenti ripetuti', info: 'Sta prima dell\'avviso del secondo rallentamento. Il numero di bande cala nel senso di marcia.', fields: ['slowStripes'], none: undocumented }
+            { id: 'board-crossing', text: 'Tavola: passaggio a livello', info: 'Preannuncia un passaggio a livello.', signal: true, tags: v => [...generic('crossing_hint', 'sign')] },
+            { id: 'board-slow', text: 'Tavola: rallentamenti ripetuti', info: 'Sta prima dell\'avviso del secondo rallentamento. Il numero di bande cala nel senso di marcia.', fields: ['slowStripes'], signal: true, tags: v => [...generic('speed_limit_distant', 'sign')], proposed: v => [['railway:signal:speed_limit_distant:type', 'temporary'], ['railway:signal:speed_limit_distant:stripes', v.slowStripes]], notes: () => ['I cartelli dei rallentamenti sono spesso provvisori: mappali solo se restano a lungo.'] }
         ]),
         ...group('Passaggi a livello', [
             { id: 'pl-sign', signal: true, text: 'Tabella PL', info: 'Individua un passaggio a livello. Il tag è quello del wiki. La mappa OpenRailwayMap per ora disegna questo cartello solo con railway:signal:crossing=IT:PL.', tags: signalTags('crossing_info', 'IT:PL', 'sign'), fields: ['km'] },
-            { id: 'pl-ahead', text: 'PL a distanza di frenatura', info: 'Sta alla distanza di frenatura dal passaggio a livello. Può avere un numero.', fields: ['plNumber'], none: undocumented },
-            { id: 'pl-closed', text: 'PL su linea chiusa al traffico', info: 'Fondo rosso: per le linee normalmente chiuse al traffico.', fields: ['km'], none: undocumented },
-            { id: 'pl-sight', text: 'PL ancora da superare a vista', info: 'In fondo al marciapiede: quanti passaggi a livello restano da superare con marcia a vista.', fields: ['plNumber'], none: undocumented },
-            { id: 'pl-open', text: 'Protezione di PL senza barriere', info: 'Scacchiera gialla e nera con una luce bianca.', fields: ['openLight'], none: 'Il wiki documenta solo la tavola che lo preannuncia, non il segnale: qui c\'è solo la figura.' },
-            { id: 'pl-open-ahead', text: 'Attenzione a PL senza barriere', info: 'Preannuncia il segnale di protezione a scacchiera.', none: undocumented }
+            { id: 'pl-ahead', text: 'PL a distanza di frenatura', info: 'Sta alla distanza di frenatura dal passaggio a livello. Può avere un numero.', fields: ['plNumber'], signal: true, tags: v => [...generic('crossing_hint', 'sign'), ...optional('railway:signal:crossing_hint:caption', v.plNumber)] },
+            { id: 'pl-closed', text: 'PL su linea chiusa al traffico', info: 'Fondo rosso: per le linee normalmente chiuse al traffico.', fields: ['km'], signal: true, tags: v => [...generic('crossing_hint', 'sign')], proposed: [['railway:signal:crossing_hint:type', 'closed_line']] },
+            { id: 'pl-sight', text: 'PL ancora da superare a vista', info: 'In fondo al marciapiede: quanti passaggi a livello restano da superare con marcia a vista.', fields: ['plNumber'], signal: true, tags: v => [...generic('crossing_hint', 'sign'), ...optional('railway:signal:crossing_hint:caption', v.plNumber)], proposed: [['railway:signal:crossing_hint:type', 'on_sight']] },
+            { id: 'pl-open', text: 'Protezione di PL senza barriere', info: 'Scacchiera gialla e nera con una luce bianca.', fields: ['openLight'], signal: true, tags: v => [...generic('crossing', 'light')] },
+            { id: 'pl-open-ahead', text: 'Attenzione a PL senza barriere', info: 'Preannuncia il segnale di protezione a scacchiera.', signal: true, tags: v => [...generic('crossing_distant', 'sign')] }
         ]),
         ...group('Stazione e linea', [
             { id: 'route-board', signal: true, text: 'Tabella direzionale', info: 'Per bivi e stazioni di diramazione. Separa le destinazioni con |, anche quando una direzione manca: 2 barre per tre direzioni, 4 per cinque.', tags: signalTags('route', 'IT:ROUTE', 'sign'), fields: ['destinations'], notes: v => /^[^|]*(\|[^|]*){2}$|^[^|]*(\|[^|]*){4}$/.test(v.destinations || '||') ? [] : ['Le barre | devono essere 2 oppure 4.'] },
-            { id: 'track-number', text: 'Binario di ricevimento', info: 'Numeri romani: individuano il binario di arrivo dove la stazione è telecomandata.', fields: ['receiving'], none: undocumented },
-            { id: 'parity', text: 'Binario pari o dispari', fields: ['parity'], none: undocumented },
-            { id: 'linea', text: 'LINEA', info: 'Fine dell\'itinerario di partenza e inizio della linea, nelle stazioni con più segnali di protezione.', none: undocumented },
-            { id: 'occupied', text: 'Limite binario ingombro', info: 'Da qui il binario può essere occupato.', none: undocumented },
-            { id: 'pvb', text: 'PVB', info: 'Posto di verifica boccole.', none: undocumented },
-            { id: 'whistle', text: 'Fischio', info: 'Il macchinista fischia.', none: undocumented },
-            { id: 'phone-call', text: 'Chiamata telefonica', info: 'Il macchinista va al telefono.', none: undocumented },
-            { id: 'gsmr', text: 'Rete GSM-R', fields: ['country'], none: undocumented },
-            { id: 'works', text: 'Lettere C, L, V', info: 'C riguarda i mezzi d\'opera, L le linee AV/AC con ERTMS di livello 2, V i trasferimenti veloci.', fields: ['trainLetter'], none: undocumented },
-            { id: 'ferry', text: 'Carico sui traghetti', info: 'Regola il carico e lo scarico delle navi.', fields: ['ferryLetter'], none: undocumented },
-            { id: 'switch-light', text: 'Indicatore luminoso con numero del deviatoio', info: 'Significato ricavato dalla figura, non confermato da un documento.', fields: ['ref'], none: undocumented },
-            { id: 'out-of-service', text: 'Segnale fuori servizio', info: 'La croce copre un segnale che non vale.', fields: ['outForm'], none: 'Per la croce non c\'è un tag documentato. Non mappare il segnale come se fosse in servizio.' }
+            { id: 'track-number', text: 'Binario di ricevimento', info: 'Numeri romani: individuano il binario di arrivo dove la stazione è telecomandata.', fields: ['receiving'], signal: true, tags: v => [...generic('route_info', 'sign'), ...optional('railway:signal:route_info:caption', v.receiving)], proposed: [['railway:signal:route_info:type', 'track_name']] },
+            { id: 'parity', text: 'Binario pari o dispari', fields: ['parity'], signal: true, tags: v => [...generic('route_info', 'sign'), ...optional('railway:signal:route_info:caption', v.parity)], proposed: [['railway:signal:route_info:type', 'track_parity']] },
+            { id: 'linea', text: 'LINEA', info: 'Fine dell\'itinerario di partenza e inizio della linea, nelle stazioni con più segnali di protezione.', signal: true, proposed: [...generic('station'), ['railway:signal:station:function', 'exit']], notes: () => ['La categoria station esiste, ma finora è documentata solo per un altro cartello francese.'] },
+            { id: 'occupied', text: 'Limite binario ingombro', info: 'Da qui il binario può essere occupato.', signal: true, tags: v => [...generic('short_route', 'sign')] },
+            { id: 'pvb', text: 'PVB', info: 'Posto di verifica boccole.', signal: true, tags: [...generic('stop'), ['railway:signal:stop:caption', 'PVB']], proposed: [['railway:signal:stop:type', 'axle_box_check']], notes: () => ['Se c\'è anche un rilevatore automatico, mappalo su un nodo del binario con railway=defect_detector e defect_detector:hot_box=yes.'] },
+            { id: 'whistle', text: 'Fischio', info: 'Il macchinista fischia.', signal: true, tags: v => [...generic('whistle', 'sign')] },
+            { id: 'phone-call', text: 'Chiamata telefonica', info: 'Il macchinista va al telefono.', signal: true, proposed: [...generic('radio'), ['railway:signal:radio:type', 'phone_call']], notes: () => ['Il telefono accanto al binario ha già un tag: railway=phone, su un nodo suo.'] },
+            { id: 'gsmr', text: 'Rete GSM-R', fields: ['country'], signal: true, tags: v => [...generic('radio'), ['railway:signal:radio:function', 'entry'], ['railway:signal:radio:caption', ['GSM-R', v.country].filter(Boolean).join(' ')]] },
+            { id: 'works', text: 'Lettere C, L, V', info: 'C riguarda i mezzi d\'opera, L le linee AV/AC con ERTMS di livello 2, V i trasferimenti veloci.', fields: ['trainLetter'], signal: true, proposed: v => [...generic('traversable'), ['railway:signal:traversable:caption', v.trainLetter], ...(v.trainLetter === 'C' ? [['railway:signal:traversable:for', 'maintenance']] : [])], notes: () => ['traversable riunisce i cartelli che dicono come superare un segnale. Che valga anche per L e V è un\'ipotesi.'] },
+            { id: 'ferry', text: 'Carico sui traghetti', info: 'Regola il carico e lo scarico delle navi.', fields: ['ferryLetter'], signal: true, proposed: [...generic('shunting', 'light'), ['railway:signal:shunting:type', 'ferry_loading'], ['railway:signal:shunting:states', 'enter;slow;stop;exit']] },
+            { id: 'switch-light', text: 'Indicatore luminoso con numero del deviatoio', info: 'Significato ricavato dalla figura, non confermato da un documento.', fields: ['ref'], signal: true, tags: v => [...generic('switch', 'light')], notes: () => ['Il significato di questo segnale non è confermato: controlla sul posto prima di usare i tag.'] },
+            { id: 'out-of-service', text: 'Segnale fuori servizio', info: 'La croce copre un segnale che non vale.', fields: ['outForm'], where: 'Sul nodo del segnale coperto, insieme ai tag che ha già', tags: [['railway', 'signal'], ['railway:signal:main:deactivated', 'yes']], notes: () => ['Al posto di main scrivi la categoria del segnale: combined, distant, shunting…'] }
         ]),
         ...group('Progressive e pericoli', [
             { id: 'milestone', where: 'Su un nodo accanto al binario', text: 'Cippo chilometrico', tags: [['railway', 'milestone'], ['railway:milestone', 'IT:STD']], fields: ['position', 'km'] },
             { id: 'milestone-av', where: 'Su un nodo accanto al binario', text: 'Cippo AV/AC', info: 'Chilometri sopra, ettometri sotto. La freccia nera indica dove cresce la progressiva.', tags: [['railway', 'milestone'], ['railway:milestone', 'IT:AV']], fields: ['position', 'km'] },
             { id: 'summit', signal: true, text: 'Culmine', info: 'In cima a una salita forte.', tags: signalTags('slope', 'IT:CULMINE', 'sign'), fields: ['km'] },
             { id: 'rocks', signal: true, text: 'Zona caduta massi', info: 'Inizio della zona protetta.', tags: signalTags('hazard', 'IT:ROCK_FALL', 'sign'), fields: ['km'] },
-            { id: 'rocks-end', text: 'Fine zona caduta massi', none: 'Il wiki documenta solo il cartello di inizio: qui c\'è solo la figura.' },
-            { id: 'bridge', text: 'Preavviso di ponte', fields: ['bridgeDistance', 'km'], none: undocumented },
+            { id: 'rocks-end', text: 'Fine zona caduta massi', signal: true, proposed: [...generic('hazard'), ['railway:signal:hazard:type', 'rock_fall'], ['railway:signal:hazard:function', 'exit']], notes: () => ['Il wiki documenta solo il cartello di inizio.'] },
+            { id: 'bridge', text: 'Preavviso di ponte', fields: ['bridgeDistance', 'km'], signal: true, proposed: v => [...generic('hazard'), ['railway:signal:hazard:type', 'bridge'], ...optional('railway:signal:hazard:distance', v.bridgeDistance)] },
             { id: 'torches', signal: true, text: 'Deposito torce', info: "Torce per l'illuminazione di emergenza, in galleria.", tags: signalTags('emergency', 'IT:TORCHES', 'sign'), fields: ['km'] },
-            { id: 'shelter', text: 'Zona di ricovero', info: 'Dove il personale si ripara al passaggio dei treni.', none: undocumented },
-            { id: 'obstacle', text: 'Ostacolo vicino al binario', info: 'Bande gialle e nere dipinte sull\'ostacolo.', none: undocumented }
+            { id: 'shelter', text: 'Zona di ricovero', info: 'Dove il personale si ripara al passaggio dei treni.', where: 'Su un nodo accanto al binario', proposed: [['railway', 'refuge']] },
+            { id: 'obstacle', text: 'Ostacolo vicino al binario', info: 'Bande gialle e nere dipinte sull\'ostacolo.', signal: true, tags: v => [...generic('clearance', 'sign')] }
         ])
     ],
     trazione: [
         ...group('Marker e segnali delle linee ETCS', [
             { id: 'etcs-stop', signal: true, text: 'Stop marker ETCS', info: 'La freccia indica il binario. La targa sotto è gialla sulla protezione e bianca sulla partenza.', tags: etcsMarker('main', 'ETCS:stop_marker'), fields: ['markerRole', 'markerText', 'ref', 'km'] },
             { id: 'etcs-location', signal: true, text: 'Location marker ETCS', info: 'La freccia indica il binario.', tags: etcsMarker('main', 'ETCS:location_marker'), fields: ['markerText', 'ref', 'km'] },
-            { id: 'old-stop', text: 'Segnale imperativo, vecchio tipo', info: 'Protezione o partenza sulle prime linee AV, poi sostituito dallo Stop marker.', fields: ['ref', 'km'], none: undocumented },
-            { id: 'old-end', text: 'Fine sezione, vecchio tipo', info: 'Fine di una sezione di blocco sulle prime linee AV, poi sostituito dal Location marker.', fields: ['ref', 'km'], none: undocumented },
-            { id: 'etcs-start', text: 'START', info: 'Nelle stazioni ETCS di livello 2 senza segnali luminosi: dove il treno inizia la missione.', none: undocumented }
+            { id: 'old-stop', text: 'Segnale imperativo, vecchio tipo', info: 'Protezione o partenza sulle prime linee AV, poi sostituito dallo Stop marker.', fields: ['ref', 'km'], signal: true, tags: [...generic('train_protection'), ['railway:signal:train_protection:type', 'block_marker']] },
+            { id: 'old-end', text: 'Fine sezione, vecchio tipo', info: 'Fine di una sezione di blocco sulle prime linee AV, poi sostituito dal Location marker.', fields: ['ref', 'km'], signal: true, tags: generic('train_protection'), proposed: [['railway:signal:train_protection:type', 'location_marker']], notes: () => ['Il valore location_marker è già usato più di 200 volte in OSM, ma non è spiegato sul wiki.'] },
+            { id: 'etcs-start', text: 'START', info: 'Nelle stazioni ETCS di livello 2 senza segnali luminosi: dove il treno inizia la missione.', signal: true, tags: generic('train_protection'), proposed: [['railway:signal:train_protection:type', 'start_of_mission']] }
         ]),
         ...group('Zone di protezione', [
             { id: 'zone-etcs', signal: true, text: 'Zona ETCS di livello 2', tags: [['railway:signal:train_protection', 'ETCS:marker'], ['railway:signal:train_protection:system_change:form', 'sign']], fields: ['etcsZone'] },
             { id: 'zone-level', signal: true, text: 'Transizione di livello ETCS', tags: etcsMarker('system_change', 'ETCS:level_transition'), fields: [] },
-            { id: 'zone-cod', text: 'Zona codificata', fields: ['zone'], none: undocumented },
-            { id: 'zone-nc', text: 'Zona non codificata', fields: ['zoneStart'], none: undocumented }
+            { id: 'zone-cod', text: 'Zona codificata', fields: ['zone'], signal: true, ...codedZone('zone', false) },
+            { id: 'zone-nc', text: 'Zona non codificata', fields: ['zoneStart'], signal: true, ...codedZone('zoneStart', true) }
         ]),
         ...group('Trazione elettrica', [
-            { id: 'te-down', text: 'Abbassamento pantografi', none: undocumented },
-            { id: 'te-down-ahead', text: 'Preavviso di abbassamento', none: undocumented },
-            { id: 'te-up', text: 'Alzamento pantografi', info: 'Può avere la tensione della linea.', fields: ['voltage'], none: undocumented },
-            { id: 'te-neutral', text: 'Inizio tratto neutro', info: 'La freccia vale solo per quella direzione del bivio.', fields: ['powerArrow'], none: undocumented },
-            { id: 'te-neutral-ahead', text: 'Preavviso di tratto neutro', none: undocumented },
-            { id: 'te-neutral-end', text: 'Fine tratto neutro', none: undocumented },
-            { id: 'te-portal', text: 'Portale TE di stazione', info: 'I e II si incontrano entrando, III e IV uscendo.', fields: ['portal'], none: undocumented },
-            { id: 'te-line-portal', text: 'Portale TE di linea', fields: ['linePortal', 'km'], none: undocumented },
-            { id: 'te-line-ahead', text: 'Preavviso di portali TE di linea', none: undocumented }
+            { id: 'te-down', text: 'Abbassamento pantografi', signal: true, tags: v => [...generic('electricity'), ['railway:signal:electricity:type', 'pantograph_down']] },
+            { id: 'te-down-ahead', text: 'Preavviso di abbassamento', signal: true, tags: v => [...generic('electricity'), ['railway:signal:electricity:type', 'pantograph_down_advance']] },
+            { id: 'te-up', text: 'Alzamento pantografi', info: 'Può avere la tensione della linea.', fields: ['voltage'], signal: true, tags: v => [...generic('electricity'), ['railway:signal:electricity:type', 'pantograph_up'], ...optional('railway:signal:electricity:voltage', v.voltage && `${v.voltage}000`)] },
+            { id: 'te-neutral', text: 'Inizio tratto neutro', info: 'La freccia vale solo per quella direzione del bivio.', fields: ['powerArrow'], signal: true, tags: v => [...generic('electricity'), ['railway:signal:electricity:type', 'power_off'], ...optional('railway:signal:electricity:turn_direction', v.powerArrow)], notes: () => ['Il tratto neutro si indica anche sulla way del binario, con railway:main_switch_off=yes.'] },
+            { id: 'te-neutral-ahead', text: 'Preavviso di tratto neutro', signal: true, tags: v => [...generic('electricity'), ['railway:signal:electricity:type', 'power_off_advance']] },
+            { id: 'te-neutral-end', text: 'Fine tratto neutro', signal: true, tags: v => [...generic('electricity'), ['railway:signal:electricity:type', 'power_on']] },
+            { id: 'te-portal', text: 'Portale TE di stazione', info: 'I e II si incontrano entrando, III e IV uscendo.', fields: ['portal'], signal: true, ...isolatedOverlap('portal') },
+            { id: 'te-line-portal', text: 'Portale TE di linea', fields: ['linePortal', 'km'], signal: true, ...isolatedOverlap('linePortal') },
+            { id: 'te-line-ahead', text: 'Preavviso di portali TE di linea', signal: true, tags: generic('electricity'), proposed: [['railway:signal:electricity:type', 'isolated_overlap_advance']] }
         ]),
         ...group('Trazione elettrica sulle linee ETCS', [
             { id: 'etcs-down', signal: true, text: 'Abbassamento pantografi', tags: etcsPower('pantograph_down'), fields: [] },
@@ -429,4 +447,4 @@ const COMPONENTS = {
     ]
 };
 
-if (typeof module !== 'undefined') module.exports = { LAMPS, ASPECTS, SYMBOLS, CATEGORIES, EXTRAS, SPEEDS, PLATES, PLATE_ROLES, EXAMPLES, SWITCHES, SWITCH_PARTS, FIELDS, COMPONENTS, NOTICE, GUIDE_ROWS, GUIDE_KINDS, GUIDE_EXAMPLES };
+if (typeof module !== 'undefined') module.exports = { LAMPS, ASPECTS, SYMBOLS, CATEGORIES, EXTRAS, SPEEDS, PLATES, PLATE_ROLES, EXAMPLES, SWITCHES, SWITCH_PARTS, FIELDS, COMPONENTS, NOTICE, GUIDE_ROWS, GUIDE_KINDS, GUIDE_EXAMPLES, generic, optional };

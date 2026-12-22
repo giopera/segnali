@@ -101,7 +101,7 @@
   </section>
   <section>
     <h2>Figure sul deviatoio</h2>
-    <p class="hint">Servono a ricomporre il disegno. Solo la manovra elettrica, i fermadeviatoi a chiave e il riscaldamento hanno un tag documentato.</p>
+    <p class="hint">Servono a ricomporre il disegno e i tag. Quelli che il wiki non documenta sono mostrati a parte, come proposta.</p>
     <label id="switch-keys-label" class="field" hidden>Numeri delle chiavi del fermadeviatoio<input id="switch-keys" type="text" placeholder="25/35-45"></label>
     <div id="switch-parts"></div>
   </section>
@@ -128,7 +128,7 @@
 <div id="panel-cartelli" role="tabpanel" aria-label="Cartelli" hidden>
   <section>
     <h2>Cartelli lungo la linea</h2>
-    <p class="hint">Sono disegnati come si vedono sul terreno. Alcuni non hanno ancora un tag documentato: la pagina lo dice e ne mostra solo la figura.</p>
+    <p class="hint">Sono disegnati come si vedono sul terreno. I tag che il wiki non documenta sono mostrati a parte, come proposta.</p>
     <div id="cartelli-tiles"></div>
     <p class="hint after" id="cartelli-info"></p>
     <div class="fields" id="cartelli-fields"></div>
@@ -138,7 +138,7 @@
 <div id="panel-trazione" role="tabpanel" aria-label="ETCS e trazione" hidden>
   <section>
     <h2>ETCS, zone di protezione e trazione elettrica</h2>
-    <p class="hint">Sono disegnati come si vedono sul terreno. I cartelli bianchi della trazione elettrica e delle zone codificate non hanno ancora un tag documentato.</p>
+    <p class="hint">Sono disegnati come si vedono sul terreno. I cartelli senza un codice italiano usano i tag generali, validi in tutti i Paesi.</p>
     <div id="trazione-tiles"></div>
     <p class="hint after" id="trazione-info"></p>
     <div class="fields" id="trazione-fields"></div>
@@ -257,6 +257,13 @@
     <pre id="tags" tabindex="0" aria-label="Tag"></pre>
     <button type="button" class="primary" data-copy="tags">Copia tutti i tag</button>
     <p class="hint after">Si incollano così come sono in JOSM e nell'editor di testo dei tag di iD.</p>
+  </div>
+  <div id="proposed-box" hidden>
+    <h3>Tag proposti</h3>
+    <p class="hint">Il wiki di OpenStreetMap non li documenta: sono un suggerimento, valido per qualsiasi Paese. Prima di usarli su molti oggetti, parlane con la comunità.</p>
+    <p class="hint" id="proposed-where"></p>
+    <pre id="proposed" tabindex="0" aria-label="Tag proposti"></pre>
+    <button type="button" data-copy="proposed">Copia la proposta</button>
   </div>
 </aside>
 </main>

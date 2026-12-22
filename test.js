@@ -72,18 +72,19 @@ test('lettere e progressiva', () => {
 test('deviatoi', () => {
     const base = { type: 'simple', side: 'left', speed: '60 km/h', electric: 'yes', local: '', ref: '12a', parts: [] };
     assert.deepEqual(buildSwitchTags(base), {
-        tags: [['railway', 'switch'], ['railway:switch', 'default'], ['railway:turnout_side', 'left'], ['railway:maxspeed:diverging', '60'], ['railway:switch:electric', 'yes'], ['ref', '12a']], notes: []
+        tags: [['railway', 'switch'], ['railway:switch', 'default'], ['railway:turnout_side', 'left'], ['railway:maxspeed:diverging', '60'], ['railway:switch:electric', 'yes'], ['ref', '12a']], proposed: [], notes: []
     });
     const slip = buildSwitchTags({ ...base, type: 'double_slip', speed: '', parts: ['disc-info', 'limit-neg'] });
     assert.deepEqual(slip.tags.slice(0, 3), [['railway', 'switch'], ['railway:switch', 'double_slip'], ['railway:switch:electric', 'yes']]);
-    assert.equal(slip.notes.length, 2);
+    assert.equal(slip.notes.length, 3);
 });
 test('altri componenti', () => {
     const all = Object.values(COMPONENTS).flat(), find = id => all.find(c => c.id === id);
     for (const c of all) {
-        const { tags } = buildComponentTags(c, { direction: 'forward', side: 'left' });
-        assert.equal(tags.length > 0, !c.none, c.id);
-        assert.equal(new Set(tags.map(t => t[0])).size, tags.length, c.id);
+        const { tags, proposed } = buildComponentTags(c, { direction: 'forward', side: 'left' }), both = [...tags, ...proposed];
+        assert.equal(both.length > 0, !c.none, c.id);
+        assert.equal(new Set(both.map(t => t[0])).size, both.length, c.id);
+        assert.equal(tags.length > 0, !!c.tags, c.id);
         assert.ok((c.fields || []).every(f => FIELDS[f]), c.id);
     }
     assert.deepEqual(Object.fromEntries(buildComponentTags(find('start-high'), { direction: 'forward', side: 'right', avv: true, routes: '1 2' }).tags), {
@@ -136,10 +137,38 @@ test('i simboli aggiunti ai deviatoi e ai passaggi a livello', () => {
     const { tags, notes } = buildSwitchTags(o), got = Object.fromEntries(tags);
     assert.equal(tags.filter(([k]) => k === 'railway:local_operated:lockable').length, 1);
     assert.equal(got['railway:switch:heated'], 'yes');
-    assert.equal(got['railway:switch:electric'], undefined);
-    assert.equal(notes.length, 1);
+    // La leva da sola è una manovra a mano, insieme a una manovra elettrica no.
+    assert.equal(got['railway:switch:electric'], 'no');
+    assert.equal(got['railway:local_operated'], 'yes');
+    const motor = Object.fromEntries(buildSwitchTags({ ...o, parts: ['lever', 'drive-trail'] }).tags);
+    assert.deepEqual([motor['railway:switch:electric'], motor['railway:local_operated']], ['yes', undefined]);
+    assert.equal(notes.length, 0);
     const four = Object.fromEntries(buildComponentTags(COMPONENTS.impianti.find(c => c.id === 'lc-four'), { lcRef: '1', km: '15+068', paipl: true }).tags);
     assert.deepEqual(four, { railway: 'level_crossing', 'crossing:barrier': 'double_half', 'crossing:light': 'yes', 'railway:ref': '1', 'railway:position:exact': '15.068', 'crossing:supervision': 'automatic' });
+});
+test('i tag generali e le proposte', () => {
+    const all = Object.values(COMPONENTS).flat();
+    const build = (id, v = {}) => { const r = buildComponentTags(all.find(c => c.id === id), { direction: 'forward', side: 'left', ...v }); return { tags: Object.fromEntries(r.tags), proposed: Object.fromEntries(r.proposed) }; };
+    // Le proposte non sono legate a un Paese.
+    for (const c of all) for (const [, v] of buildComponentTags(c, {}).proposed) assert.doesNotMatch(String(v), /^[A-Z]{2}[:-]/, c.id);
+    const up = build('te-up', { voltage: '25' }).tags;
+    assert.equal(up['railway:signal:electricity:type'], 'pantograph_up');
+    assert.equal(up['railway:signal:electricity:voltage'], '25000');
+    assert.equal(build('te-neutral', { powerArrow: 'left' }).tags['railway:signal:electricity:turn_direction'], 'left');
+    const type = (id, field, value) => build(id, { [field]: value }).tags['railway:signal:train_protection:type'];
+    assert.deepEqual([type('zone-cod', 'zone', 'Start'), type('zone-cod', 'zone', 'End'), type('zone-nc', 'zoneStart', 'Start')], ['start', 'end', 'end']);
+    const ahead = build('zone-cod', { zone: 'Distant_End' });
+    assert.equal(ahead.tags['railway:signal:train_protection_distant'], 'yes');
+    assert.equal(ahead.proposed['railway:signal:train_protection_distant:type'], 'end');
+    // Senza tag documentati la proposta è completa e l'altro elenco resta vuoto.
+    const line = build('linea');
+    assert.deepEqual(line.tags, {});
+    assert.equal(line.proposed.railway, 'signal');
+    assert.equal(line.proposed['railway:signal:direction'], 'forward');
+    const portal = v => build('te-portal', { portal: v }).proposed['railway:signal:electricity:type'];
+    assert.deepEqual(['I', 'II', 'III', 'IV'].map(portal), ['begin_of_isolated_overlap', 'end_of_isolated_overlap', 'begin_of_isolated_overlap', 'end_of_isolated_overlap']);
+    const keys = buildSwitchTags({ type: 'simple', side: 'left', parts: ['lock-key-notrail', 'lock-electric'], keys: '25/35' });
+    assert.deepEqual(keys.proposed, [['railway:switch:lock', 'key;electric'], ['railway:switch:trailable', 'no'], ['railway:switch:lock:ref', '25/35']]);
 });
 test('il telefono di emergenza di un passaggio a livello', () => {
     const crossings = COMPONENTS.impianti.filter(c => c.id.startsWith('lc-'));
@@ -196,8 +225,9 @@ test('gli esempi delle ISD, allegato 4', () => {
 });
 test('la manovra elettrica sul deviatoio ha un tag', () => {
     const o = { type: 'simple', side: 'left', speed: '', electric: '', local: '', ref: '', parts: ['drive-notrail', 'control'] };
-    const { tags, notes } = buildSwitchTags(o);
+    const { tags, proposed, notes } = buildSwitchTags(o);
     assert.equal(Object.fromEntries(tags)['railway:switch:electric'], 'yes');
-    assert.equal(notes.length, 1);
+    assert.deepEqual(proposed, [['railway:switch:position_detection', 'yes'], ['railway:switch:trailable', 'no']]);
+    assert.equal(notes.length, 0);
     assert.equal(Object.fromEntries(buildSwitchTags({ ...o, electric: 'no' }).tags)['railway:switch:electric'], 'no');
 });
