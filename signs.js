@@ -43,8 +43,8 @@ function triangleBoard(v, back, front) {
     const marks = v.triangles === '2' ? [20, 60] : [40];
     return box(37, 3, 26, 74, front, INK, 0.8) + box(39, 5, 22, 70, back, front, 0.8) + marks.map(y => at(50, y, facing(v, shape('M-8-9 8 0-8 9Z', front)))).join('');
 }
-const checker = (x, y, cols, rows, size, first = 0) => Array.from({ length: cols * rows }, (_, i) =>
-    box(x + i % cols * size, y + Math.floor(i / cols) * size, size, size, (i % cols + Math.floor(i / cols)) % 2 === first ? YELLOW : INK, 'none')).join('') + box(x, y, cols * size, rows * size, 'none', INK, 1.4);
+const checker = (x, y, cols, rows, w, h = w) => Array.from({ length: cols * rows }, (_, i) =>
+    box(x + i % cols * w, y + Math.floor(i / cols) * h, w, h, (i % cols + Math.floor(i / cols)) % 2 ? INK : YELLOW, 'none')).join('') + box(x, y, cols * w, rows * h, 'none', INK, 1.2);
 
 // ---- Marker ETCS e segnali imperativi delle linee AV ----
 
@@ -160,7 +160,7 @@ Object.assign(COMPONENT_ART, {
     'board-permissive': v => board(v, true, shape('M47.5 4H52.5V76H47.5Z', YELLOW)),
     'board-stop': v => triangleBoard(v, INK, '#fff'),
     'board-location': v => triangleBoard(v, '#fff', INK),
-    'board-pl': () => pole(60) + checker(34, 2, 2, 4, 16),
+    'board-pl': () => checker(39, 4, 2, 4, 11, 18),
     'board-slow': v => { const n = Number(v.slowStripes) || 2; return box(39, 4, 22, 72, YELLOW, INK) + Array.from({ length: n }, (_, i) => shape(`M39 ${40 + (i - (n - 1) / 2) * 18 - 4.5}h22v9h-22Z`)).join(''); },
     'board-crossing': () => pole(50) + box(20, 4, 60, 54, '#fff', INK, 1) + box(24, 8, 52, 46, '#fff', INK, 1) + shape('M24 18H76V26H24ZM24 36H76V44H24Z'),
 
