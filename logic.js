@@ -88,6 +88,8 @@ const CLEAN = {
     text: s => (s || '').replace(/\s+/g, ' ').trim(),
     list: s => CLEAN.text(s).split(/[\s,;]+/).filter(Boolean).join(';'),
     number: s => CLEAN.text(s).replace(/\D/g, ''),
+    models: s => CLEAN.text(s).split(/\s*[,;]\s*/).filter(Boolean).join(';'),
+    panel: s => CLEAN.text(s).split('|').map(x => x.trim()).join('|').replace(/^\|*$/, ''),
     // 123+456 e 123,456 diventano 123.456
     km: s => CLEAN.text(s).replace(/^(\d+)\s*[+,]\s*(\d+)$/, '$1.$2')
 };
@@ -111,6 +113,7 @@ function buildTags(o) {
     if (o.category !== 'distant') {
         add(`${key}:function`, o.role);
         if (o.role === 'entry' || o.role === 'exit') add(`${key}:function:${o.role}`, CLEAN.text(o.rolePosition).toUpperCase());
+        add(`${key}:caption`, CLEAN.models(o.caption));
         add(`${key}:arrow`, o.extras.includes('arrow') && 'yes');
         const substitutes = EXTRAS.filter(e => e.value && o.extras.includes(e.id)).map(e => e.value);
         add(`${key}:substitute_signal`, [...new Set(substitutes)].join(';'));
@@ -147,17 +150,21 @@ function buildSwitchTags(o) {
     return { tags, notes };
 }
 
+// I valori dei campi come vanno nei tag; li usa anche il disegno.
+const cleanValues = (component, values) => Object.fromEntries((component.fields || []).map(id =>
+    [id, FIELDS[id].check ? values[id] : CLEAN[FIELDS[id].clean || 'text'](values[id])]));
+
 function buildComponentTags(component, values) {
     if (component.none) return { tags: [], notes: [component.none] };
-    const tags = component.signal ? [['railway', 'signal'], ...placeTags(values)] : [];
-    tags.push(...component.tags);
+    const tags = component.signal ? [['railway', 'signal'], ...placeTags(values)] : [], clean = cleanValues(component, values);
+    tags.push(...(typeof component.tags === 'function' ? component.tags(clean) : component.tags));
     for (const id of component.fields) {
-        const field = FIELDS[id], value = field.check ? values[id] : CLEAN[field.clean || 'text'](values[id]);
+        const field = FIELDS[id], value = clean[id];
         if (!value) continue;
         tags.push(...(field.tags || []));
         if (field.key) tags.push([field.key, value]);
     }
-    return { tags, notes: [] };
+    return { tags, notes: component.notes ? component.notes(clean) : [] };
 }
 
 if (typeof module !== 'undefined') module.exports = { lampsFor, generateStates, suggestCategory, checkCategory, buildTags, buildSwitchTags, buildComponentTags };

@@ -91,3 +91,30 @@ test('altri componenti', () => {
         'railway:signal:route': 'IT:ROUTE', 'railway:signal:route:form': 'light', 'railway:signal:route:states': '1;2', 'railway:signal:departure:substitute_signal': 'IT:AVV'
     });
 });
+test('tabelle EST. e INT. e altre scritte', () => {
+    const o = { category: 'main', count: 1, states: 'R;G', side: 'left', direction: 'forward', extras: [], speed: '', role: 'entry', rolePosition: 'INT2', caption: ' 2 PL ;Sez. BA 450 m' };
+    const tags = Object.fromEntries(buildTags(o));
+    assert.equal(tags['railway:signal:main:function:entry'], 'INT2');
+    assert.equal(tags['railway:signal:main:caption'], '2 PL;Sez. BA 450 m');
+    assert.ok(!Object.keys(Object.fromEntries(buildTags({ ...o, category: 'distant' }))).some(k => /function|caption/.test(k)));
+});
+test('cartelli', () => {
+    const sign = (id, values) => {
+        const r = buildComponentTags(COMPONENTS.cartelli.find(c => c.id === id), { direction: 'forward', side: 'left', ...values });
+        return { ...Object.fromEntries(r.tags), notes: r.notes.length };
+    };
+    const speed = sign('speed', { speeds: '140 160,180', speedArrow: 'left' });
+    assert.equal(speed['railway:signal:speed_limit'], 'IT:3R');
+    assert.equal(speed['railway:signal:speed_limit:speed'], '140;160;180');
+    assert.equal(sign('speed-distant', { speedsNext: '160', speedStripes: '2' })['railway:signal:speed_limit_distant'], 'IT:1R');
+    assert.equal(sign('board-main', { boardType: 'distance', stripes: '5' }).notes, 1);
+    assert.equal(sign('board-main', { boardType: 'normal', stripes: '5' }).notes, 0);
+    const size = sign('halt-size', { sizeNext: '150' });
+    assert.equal(size['railway:signal:stop_distant'], 'IT:HALT:SIZE');
+    assert.equal(size['railway:signal:stop'], undefined);
+    assert.equal(sign('halt-size', {}).notes, 1);
+    assert.equal(sign('route-board', { destinations: ' | Milano | Verona' })['railway:signal:route:states'], '|Milano|Verona');
+    assert.equal(sign('route-board', { destinations: 'Milano' }).notes, 1);
+    assert.equal(sign('halt-system', { system: 'IT:HALT:SCMT' })['railway:signal:stop'], 'IT:HALT:SCMT');
+    assert.deepEqual(sign('milestone', { position: '110,5' }), { railway: 'milestone', 'railway:milestone': 'IT:STD', 'railway:position': '110.5', notes: 0 });
+});

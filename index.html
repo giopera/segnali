@@ -10,7 +10,7 @@
 // Tema scelto con il pulsante, condiviso da tutti i siti *.giope.re. Senza cookie vale quello del sistema.
 { const t = /(?:^|; )giope_theme=(light|dark)/.exec(document.cookie); if (t) document.documentElement.dataset.theme = t[1]; }
 </script>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <header>
@@ -23,6 +23,7 @@
   <button type="button" role="tab" data-tab="deviatoi" aria-controls="panel-deviatoi">Deviatoi</button>
   <button type="button" role="tab" data-tab="manovra" aria-controls="panel-manovra">Manovra, partenza e PL</button>
   <button type="button" role="tab" data-tab="impianti" aria-controls="panel-impianti">Binari e impianti</button>
+  <button type="button" role="tab" data-tab="cartelli" aria-controls="panel-cartelli">Cartelli</button>
 </div>
 <main>
 <form id="form" autocomplete="off">
@@ -49,8 +50,6 @@
       <label>Forma nel disegno<select id="side"><option value="left">Cerchi: a sinistra del binario</option><option value="right">Quadrati neri: a destra del binario</option></select></label>
       <label>Il segnale vale<select id="direction"><option value="forward">Nel verso della way</option><option value="backward">Nel verso opposto alla way</option></select></label>
       <label>Funzione<select id="role"><option value="">Non indicata</option><option value="entry">Protezione</option><option value="exit">Partenza</option><option value="block">Blocco</option></select></label>
-      <label id="role-label" hidden>Interno o esterno<input id="role-position" type="text" list="role-positions" placeholder="INT, EST, EST1"></label>
-      <datalist id="role-positions"><option>INT</option><option>EST</option><option>EST1</option><option>EST2</option></datalist>
       <label>Numero o sigla<input id="ref" type="text"></label>
       <label>Progressiva chilometrica<input id="km" type="text" placeholder="123+456"></label>
     </div>
@@ -59,6 +58,15 @@
       <label><input type="checkbox" id="gantry"> Su ponte segnali</label>
     </div>
     <p class="hint">Un segnale a candeliere sono più segnali affiancati: componi ogni gruppo di luci da solo e mettilo su un nodo suo, a meno di un metro dagli altri.</p>
+  </section>
+
+  <section id="plates-section">
+    <h2>Tabelle EST. e INT.</h2>
+    <p class="hint">Sono sui segnali delle stazioni con più segnali di protezione o di partenza. In arrivo si incontra prima l'esterno, in partenza prima l'interno. Con più interni il numero cala nel senso di marcia.</p>
+    <div class="checks"><label><input type="radio" name="plate" id="plate-none" value="" checked> Nessuna tabella</label></div>
+    <fieldset><legend>Protezione, fondo giallo</legend><div class="tiles" id="plates-entry"></div></fieldset>
+    <fieldset><legend>Partenza, fondo bianco</legend><div class="tiles" id="plates-exit"></div></fieldset>
+    <label class="field">Altre scritte sotto il segnale, separate da ;<input id="caption" type="text" placeholder="2 PL"></label>
   </section>
 
   <section id="extras-section">
@@ -109,11 +117,21 @@
     <div class="fields" id="impianti-fields"></div>
   </section>
 </div>
+
+<div id="panel-cartelli" role="tabpanel" aria-label="Cartelli" hidden>
+  <section>
+    <h2>Cartelli lungo la linea</h2>
+    <p class="hint">Sono disegnati come si vedono sul terreno. Le targhe tratteggiate sono solo indicative.</p>
+    <div class="tiles wide" id="cartelli-tiles"></div>
+    <p class="hint after" id="cartelli-info"></p>
+    <div class="fields" id="cartelli-fields"></div>
+  </section>
+</div>
 </form>
 
 <aside id="result" aria-label="Risultato">
   <div class="figures">
-    <figure><div id="plan"></div><figcaption>Sul piano</figcaption></figure>
+    <figure><div id="plan"></div><figcaption id="plan-caption">Sul piano</figcaption></figure>
     <figure data-signals><div id="field"></div><figcaption>Sul terreno</figcaption></figure>
   </div>
   <div id="warnings" role="status"></div>
@@ -135,12 +153,12 @@
 </main>
 <footer>
   <p>Sui piani schematici G è il giallo e V il verde. In OSM Y è il giallo e G il verde. Le parentesi indicano le luci lampeggianti: <code>(Y-G)</code> insieme, <code>(Y)-(G)</code> alternate.</p>
-  <p>Fonti: <a href="https://www.segnalifs.it/sfi/it/ac/N_schematici.htm">I piani schematici</a> su segnalifs.it e <a href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Signals_in_Italy">Signals in Italy</a>, <a href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Signs_in_Italy">Signs in Italy</a> e <a href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Tagging">OpenRailwayMap/Tagging</a> sul wiki di OpenStreetMap. Codice su <a href="https://github.com/giopera/segnali">GitHub</a>.</p>
+  <p>Fonti: <a href="https://www.segnalifs.it/sfi/it/ac/N_schematici.htm">I piani schematici</a> su segnalifs.it e <a href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Signals_in_Italy">Signals in Italy</a>, <a href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Signs_in_Italy">Signs in Italy</a> e <a href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Tagging">OpenRailwayMap/Tagging</a> sul wiki di OpenStreetMap. Le icone di <a href="https://github.com/hiddewie/OpenRailwayMap-vector">OpenRailwayMap-vector</a> sono il riferimento per i cartelli. Codice su <a href="https://github.com/giopera/segnali">GitHub</a>.</p>
 </footer>
-<script src="data.js?v=4"></script>
-<script src="figures.js?v=4"></script>
-<script src="logic.js?v=4"></script>
-<script src="script.js?v=4"></script>
+<script src="data.js?v=5"></script>
+<script src="figures.js?v=5"></script>
+<script src="logic.js?v=5"></script>
+<script src="script.js?v=5"></script>
 <script>
 {
   const root = document.documentElement, btn = document.getElementById("theme");

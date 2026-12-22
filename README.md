@@ -28,9 +28,11 @@ Letters differ between the two worlds: on the plans `G` is yellow and `V` is gre
 
 ## Tabs
 
-Each tab has its own address: `#segnali`, `#deviatoi`, `#manovra`, `#impianti`. A figure with no documented tag can be
+Each tab has its own address: `#segnali`, `#deviatoi`, `#manovra`, `#impianti`, `#cartelli`. A figure with no documented tag can be
 added to the drawing, but the page says so and writes nothing for it. To add a simple component, add an entry to
-`COMPONENTS` in `data.js` and its drawing to `COMPONENT_ART` in `figures.js`.
+`COMPONENTS` in `data.js` and its drawing to `COMPONENT_ART` in `figures.js`; a
+drawing can be a function of the field values. The signs are our own drawings: the icons of
+[OpenRailwayMap-vector](https://github.com/hiddewie/OpenRailwayMap-vector) (GPL-3.0-or-later) were used as a visual reference, no file was copied.
 
 ## Files
 

@@ -94,6 +94,10 @@ const SPEEDS = [
     { id: 'rap2', text: 'Rappel, 30, 60 o 100 km/h', type: 'IT:RAP', form: 'light', speed: '30;60;100' }
 ];
 
+// Tabelle dei segnali plurimi: gialle sulla protezione, bianche sulla partenza (segnalifs.it, 2016_segnali.htm).
+const PLATES = ['EST', 'INT', 'INT1', 'INT2', 'INT3', 'EST1', 'EST2'];
+const PLATE_ROLES = { entry: 'Protezione, fondo giallo', exit: 'Partenza, fondo bianco' };
+
 // I due esempi con gli aspetti dichiarati da segnalifs.it.
 const EXAMPLES = [
     { text: '1 luce: R, G, Gx, V', lamps: ['r-g-v'], above: ['x'], below: [] },
@@ -122,6 +126,9 @@ const SWITCH_PARTS = [
     { id: 'limit-neg', text: 'Traversa limite negativa', note: 'Il giunto isolante del circuito di binario va su un nodo a parte: railway=vacancy_detection con railway:vacancy_detection=insulated_rail_joint.' }
 ];
 
+const signalTags = (key, value, form) => [[`railway:signal:${key}`, value], [`railway:signal:${key}:form`, form]];
+const ARROWS = [['', 'Nessuna'], ['left', 'A sinistra'], ['right', 'A destra']];
+
 // ---- Altri componenti: una figura, i suoi tag e i campi che la completano ----
 
 // key è il tag scritto dal campo; clean dice come ripulire il testo (vedi logic.js).
@@ -135,11 +142,38 @@ const FIELDS = {
     usage: { label: 'Linea', key: 'usage', options: [['main', 'Principale'], ['branch', 'Secondaria']] },
     service: { label: 'Uso del binario', key: 'service', options: [['', 'Non indicato'], ['siding', 'Precedenza o incrocio'], ['yard', 'Scalo o deposito'], ['spur', 'Raccordo'], ['crossover', 'Comunicazione']] },
     box: { label: 'Tipo di apparato', key: 'railway:signal_box', options: [['yes', 'Non noto'], ['mechanical', 'Meccanico'], ['electric', 'Elettrico'], ['track_diagram', 'A itinerari, con quadro luminoso'], ['electronic', 'Elettronico']] },
-    name: { label: 'Nome', key: 'name' }
+    name: { label: 'Nome', key: 'name' },
+    // Cartelli
+    boardType: { label: 'Serie', key: 'railway:signal:distant:type', options: [['normal', 'Normali: fino a 7 tavole, ogni 50 m'], ['distance', 'Distanziometriche: fino a 4 tavole, ogni 100 m']] },
+    stripes: { label: 'Numero di strisce', key: 'railway:signal:distant:distance', options: [1, 2, 3, 4, 5, 6, 7].map(n => [String(n), String(n)]) },
+    boardHeight: { label: 'Formato', key: 'railway:signal:distant:height', options: [['normal', 'Normale'], ['dwarf', 'Basso'], ['painted', 'Dipinta sul palo']] },
+    triangles: { label: 'Numero di triangoli', key: 'railway:signal:distant:distance', options: [['1', '1, a 100 m'], ['2', '2, a 200 m']] },
+    speeds: { label: 'Velocità, dal rango A in poi', key: 'railway:signal:speed_limit:speed', clean: 'list', placeholder: '140;160;180' },
+    speedArrow: { label: 'Freccia verso il binario', key: 'railway:signal:speed_limit:arrow', options: ARROWS },
+    speedsNext: { label: 'Velocità, dal rango A in poi', key: 'railway:signal:speed_limit_distant:speed', clean: 'list', placeholder: '140;160;180' },
+    speedArrowNext: { label: 'Freccia verso il binario', key: 'railway:signal:speed_limit_distant:arrow', options: ARROWS },
+    speedStripes: { label: 'Strisce sotto il numero', key: 'railway:signal:speed_limit_distant:distance', options: [['1', '1'], ['2', '2']] },
+    speedDepot: { label: 'Velocità massima', key: 'railway:signal:speed_limit:speed', clean: 'number', placeholder: '30' },
+    haltStripes: { label: 'Strisce sotto il cartello', key: 'railway:signal:stop_distant:distance', options: [['1', '1, a distanza di frenatura'], ['2', '2, almeno 200 m prima']] },
+    size: { label: 'Fermata, fondo rosso: metri', key: 'railway:signal:stop:size', clean: 'number', placeholder: '250', tags: signalTags('stop', 'IT:HALT:SIZE', 'sign') },
+    sizeNext: { label: 'Avviso, fondo giallo: metri', key: 'railway:signal:stop_distant:size', clean: 'list', placeholder: '150;200', tags: signalTags('stop_distant', 'IT:HALT:SIZE', 'sign') },
+    cars: { label: 'Fermata, riquadro rosso: carrozze', key: 'railway:signal:stop:cars', clean: 'number', placeholder: '8', tags: signalTags('stop', 'IT:HALT:CAR', 'sign') },
+    carsNext: { label: 'Altri riquadri, in senso orario', key: 'railway:signal:stop_distant:cars', clean: 'list', placeholder: '10;12;15', tags: signalTags('stop_distant', 'IT:HALT:CAR', 'sign') },
+    model: { label: 'Modello del treno', key: 'railway:signal:stop:model', clean: 'models', placeholder: 'ETR480;ETR500' },
+    system: { label: 'Sistema', key: 'railway:signal:stop', options: [['IT:HALT:SCMT', 'SCMT'], ['IT:HALT:SCC', 'SCC']] },
+    destinations: { label: 'Destinazioni, da sinistra a destra', key: 'railway:signal:route:states', clean: 'panel', placeholder: '|Milano|Verona' },
+    exit: { label: 'Nome del luogo', key: 'railway:signal:emergency:caption' },
+    exitNext: { label: 'Nome del luogo', key: 'railway:signal:emergency_distant:caption' },
+    position: { label: 'Progressiva scritta sul cippo', key: 'railway:position', clean: 'km', placeholder: '110.5' }
 };
 
 // signal: chiede verso e posizione. where: su quale oggetto OSM vanno i tag. none: perché non c'è un tag.
-const signalTags = (key, value, form) => [[`railway:signal:${key}`, value], [`railway:signal:${key}:form`, form]];
+// tags può essere una funzione dei valori ripuliti; notes dà gli avvisi che dipendono dai valori.
+const boardNotes = v => v.boardType === 'distance' && v.stripes > 4 ? ['Le tavole distanziometriche sono 4: controlla il numero di strisce.'] : [];
+const needsNumber = (a, b) => v => v[a] || v[b] ? [] : ['Scrivi almeno un numero: senza, il cartello non ha tag.'];
+const ranks = (key, field) => v => signalTags(key, `IT:${Math.min(3, (v[field] || '').split(';').length)}R`, 'sign');
+const ranksNote = field => v => (v[field] || '').split(';').length > 3 ? ['I ranghi documentati sono al massimo 3.'] : [];
+const generic = 'Il disegno è solo indicativo: non riproduce il cartello vero.';
 const COMPONENTS = {
     manovra: [
         { id: 'low-light', signal: true, text: 'Segnale basso luminoso', info: 'Due luci orizzontali: fermata. Due luci verticali: passaggio consentito alla manovra.', tags: signalTags('shunting', 'IT:MAR', 'light'), fields: ['ref', 'km'] },
@@ -164,7 +198,35 @@ const COMPONENTS = {
         { id: 'gauge', where: 'Su un nodo del binario', text: 'Sagoma limite', tags: [['railway', 'loading_gauge']], fields: [] },
         { id: 'scale', where: 'Su un nodo del binario, al centro della pesa', text: 'Pesa o stadera a ponte', info: 'La portata scritta sul piano non ha un tag documentato.', tags: [['railway', 'track_scale']], fields: [] },
         { id: 'gate', where: 'Su un nodo del binario', text: 'Cancello per chiusura raccordi', tags: [['barrier', 'gate']], fields: [] }
+    ],
+    cartelli: [
+        { id: 'board-main', signal: true, text: 'Tavola: 1ª categoria', info: 'Tavola di orientamento, preannuncia un segnale di 1ª categoria. Strisce inclinate.', tags: signalTags('distant', 'IT:MAIN', 'sign'), fields: ['boardType', 'stripes', 'boardHeight'], notes: boardNotes },
+        { id: 'board-distant', signal: true, text: 'Tavola: avviso', info: 'Tavola di orientamento, preannuncia un segnale di avviso. Strisce orizzontali.', tags: signalTags('distant', 'IT:DISTANT', 'sign'), fields: ['boardType', 'stripes', 'boardHeight'], notes: boardNotes },
+        { id: 'board-permissive', signal: true, text: 'Tavola: permissivo', info: 'Tavola di orientamento, preannuncia un segnale permissivo. Strisce inclinate con una striscia gialla verticale.', tags: signalTags('distant', 'IT:PERMISSIVE', 'sign'), fields: ['boardType', 'stripes', 'boardHeight'], notes: boardNotes },
+        { id: 'board-pl', signal: true, text: 'Tavola: PL senza barriere', info: 'Preannuncia il segnale di protezione di un passaggio a livello senza barriere.', tags: signalTags('distant', 'IT:PROTECTION_LCWB', 'sign'), fields: [] },
+        { id: 'board-stop', signal: true, text: 'Tavola: Stop marker', info: 'Preannuncia uno Stop marker. I triangoli indicano il binario.', tags: signalTags('distant', 'IT:SM', 'sign'), fields: ['triangles'] },
+        { id: 'board-location', signal: true, text: 'Tavola: Location marker', info: 'Preannuncia un Location marker. I triangoli indicano il binario.', tags: signalTags('distant', 'IT:LM', 'sign'), fields: ['triangles'] },
+        { id: 'etcs-stop', signal: true, text: 'Stop marker ETCS', info: 'La freccia indica il binario.', tags: [['railway:signal:train_protection', 'ETCS:marker'], ...signalTags('train_protection:main', 'ETCS:stop_marker', 'sign')], fields: ['ref', 'km'] },
+        { id: 'etcs-location', signal: true, text: 'Location marker ETCS', info: 'La freccia indica il binario.', tags: [['railway:signal:train_protection', 'ETCS:marker'], ...signalTags('train_protection:main', 'ETCS:location_marker', 'sign')], fields: ['ref', 'km'] },
+        { id: 'speed', signal: true, text: 'Velocità di linea', info: 'Una velocità per ogni rango: 1, 2 o 3 numeri.', tags: ranks('speed_limit', 'speeds'), fields: ['speeds', 'speedArrow'], notes: ranksNote('speeds') },
+        { id: 'speed-distant', signal: true, text: 'Avviso di velocità', info: 'Le strisce sotto il numero dicono a che distanza è il cartello di velocità.', tags: ranks('speed_limit_distant', 'speedsNext'), fields: ['speedsNext', 'speedStripes', 'speedArrowNext'], notes: ranksNote('speedsNext') },
+        { id: 'speed-depot', signal: true, text: 'Velocità in deposito o scalo', info: `Con la scritta «Velocità Max km/h». ${generic}`, tags: signalTags('speed_limit', 'IT:SPEED_DEPOT', 'sign'), fields: ['speedDepot'] },
+        { id: 'halt', signal: true, text: 'Fermata', info: 'Dove si fermano i treni nelle fermate senza segnali luminosi.', tags: signalTags('stop', 'IT:HALT', 'sign'), fields: ['km'] },
+        { id: 'halt-distant', signal: true, text: 'Avviso di fermata', info: 'Prima del cartello di fermata ce n\'è sempre almeno uno.', tags: signalTags('stop_distant', 'IT:HALT', 'sign'), fields: ['haltStripes', 'km'] },
+        { id: 'halt-size', signal: true, text: 'Fermata per lunghezza del treno', info: 'Cartelli nuovi, in metri. Su un palo possono esserci insieme la fermata e gli avvisi.', tags: [], fields: ['size', 'sizeNext'], notes: needsNumber('size', 'sizeNext') },
+        { id: 'halt-cars', signal: true, text: 'Fermata per numero di carrozze', info: 'Cartelli vecchi, a quattro riquadri. Si leggono in senso orario da quello in basso a sinistra.', tags: [], fields: ['cars', 'carsNext'], notes: needsNumber('cars', 'carsNext') },
+        { id: 'halt-model', signal: true, text: 'Fermata per modello di treno', tags: signalTags('stop', 'IT:HALT:MODEL', 'sign'), fields: ['model'] },
+        { id: 'halt-system', signal: true, text: 'Limite di fermata SCMT o SCC', info: generic, tags: [['railway:signal:stop:form', 'sign']], fields: ['system'] },
+        { id: 'route-board', signal: true, text: 'Tabella direzionale', info: 'Per bivi e stazioni di diramazione. Separa le destinazioni con |, anche quando una direzione manca: 2 barre per tre direzioni, 4 per cinque.', tags: signalTags('route', 'IT:ROUTE', 'sign'), fields: ['destinations'], notes: v => /^[^|]*(\|[^|]*){2}$|^[^|]*(\|[^|]*){4}$/.test(v.destinations || '||') ? [] : ['Le barre | devono essere 2 oppure 4.'] },
+        { id: 'pl-sign', signal: true, text: 'Tabella PL', info: 'Il tag è quello del wiki. La mappa OpenRailwayMap per ora disegna questo cartello solo con railway:signal:crossing=IT:PL.', tags: signalTags('crossing_info', 'IT:PL', 'sign'), fields: ['km'] },
+        { id: 'milestone', where: 'Su un nodo accanto al binario', text: 'Cippo chilometrico', tags: [['railway', 'milestone'], ['railway:milestone', 'IT:STD']], fields: ['position', 'km'] },
+        { id: 'milestone-av', where: 'Su un nodo accanto al binario', text: 'Cippo AV/AC', info: 'Chilometri sopra, ettometri sotto.', tags: [['railway', 'milestone'], ['railway:milestone', 'IT:AV']], fields: ['position', 'km'] },
+        { id: 'exit', signal: true, text: 'Posto di esodo', info: 'Uscita di emergenza sulle linee ERTMS.', tags: signalTags('emergency', 'IT:ERTMS:HALT', 'sign'), fields: ['exit'] },
+        { id: 'exit-distant', signal: true, text: 'Avviso di posto di esodo', tags: signalTags('emergency_distant', 'IT:ERTMS:HALT', 'sign'), fields: ['exitNext'] },
+        { id: 'summit', signal: true, text: 'Culmine', info: `In cima a una salita forte. ${generic}`, tags: signalTags('slope', 'IT:CULMINE', 'sign'), fields: ['km'] },
+        { id: 'rocks', signal: true, text: 'Caduta massi', info: generic, tags: signalTags('hazard', 'IT:ROCK_FALL', 'sign'), fields: ['km'] },
+        { id: 'torches', signal: true, text: 'Deposito torce', info: `Torce per l'illuminazione di emergenza, in galleria. ${generic}`, tags: signalTags('emergency', 'IT:TORCHES', 'sign'), fields: ['km'] }
     ]
 };
 
-if (typeof module !== 'undefined') module.exports = { LAMPS, ASPECTS, SYMBOLS, CATEGORIES, EXTRAS, SPEEDS, EXAMPLES, SWITCHES, SWITCH_PARTS, FIELDS, COMPONENTS };
+if (typeof module !== 'undefined') module.exports = { LAMPS, ASPECTS, SYMBOLS, CATEGORIES, EXTRAS, SPEEDS, PLATES, PLATE_ROLES, EXAMPLES, SWITCHES, SWITCH_PARTS, FIELDS, COMPONENTS };

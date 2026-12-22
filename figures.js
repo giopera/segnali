@@ -42,8 +42,9 @@ document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" class=
 </defs></svg>`);
 
 
+const escape = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const text = (s, size, fill = '#000', y = size * 0.36) =>
-    `<text y="${y}" text-anchor="middle" font-size="${size}" font-weight="700" fill="${fill}" stroke="none">${s}</text>`;
+    `<text y="${y}" text-anchor="middle" font-size="${size}" font-weight="700" fill="${fill}" stroke="none">${escape(s)}</text>`;
 
 // ---- Segnali integrativi, in un riquadro di 32 per 32 centrato in 0,0 ----
 
@@ -94,6 +95,15 @@ function extraRows(extras, speed) {
 }
 const drawRow = (row, y, draw) => row.map((id, i) =>
     `<g transform="translate(${(i - (row.length - 1) / 2) * 34} ${y})">${draw(id)}</g>`).join('');
+
+// La tabella di un segnale plurimo: INT2 si scrive INT. N. 2.
+const plateText = position => position.replace(/^(EST|INT)\s*(\d*)$/, (_, name, n) => `${name}.${n && ` N. ${n}`}`);
+// Una tabella sul palo, larga al massimo 76.
+function plate(s, fill = '#fff') {
+    const size = Math.min(15, 104 / s.length), half = Math.max(14, s.length * size * 0.34 + 4);
+    return `<path d="M${-half}-10H${half}V10H${-half}Z" fill="${fill}" stroke="#111" stroke-width="1.6"/>${text(s, size)}`;
+}
+const rolePlate = (role, position) => plate(plateText(position), role === 'entry' ? '#ffd21f' : '#fff');
 
 // ---- Il segnale intero ----
 
@@ -177,6 +187,13 @@ function drawField(aspect, o) {
         const lit = id => id.startsWith('rap') ? aspect.lights[0] === 'R' && !stop : id.startsWith('av') ? stop : id === 'i' ? !stop : true;
         s += drawRow(row, y + 19, id => fieldExtra(id, lit(id), o.number));
         y += 36;
+    }
+    // RIP., poi le altre scritte, poi EST. o INT.
+    const plates = [...(o.category === 'main_repeated' ? ['RIP.'] : []), ...(o.caption ? o.caption.split(';') : [])].map(s => plate(s));
+    if (o.position) plates.push(rolePlate(o.role, o.position));
+    for (const p of plates) {
+        s += `<g transform="translate(0 ${y + 13})">${p}</g>`;
+        y += 24;
     }
     let pole = '';
     if (!o.tunnel) {
@@ -279,3 +296,114 @@ const COMPONENT_ART = {
     scale: line('M0 48H100') + line('M28 32H72M28 64H72M34 32V64M41 32V64M48 32V64M55 32V64M62 32V64M67 32V64', 2.4) + `<g transform="translate(50 17)">${text('00t', 17)}</g>`,
     gate: line('M0 40H100') + line('M70 8H42V72H70') + '<path d="M70 8Q68 32 46 40 68 48 70 72" fill="none" stroke="#000" stroke-width="3" stroke-dasharray="6 4"/>'
 };
+
+// ---- Cartelli, come sono sul terreno ----
+// L'aspetto segue le icone di OpenRailwayMap-vector e le descrizioni di segnalifs.it; i disegni sono fatti qui.
+
+const box = (x, y, w, h, fill = '#111', stroke = '#fff') => `<path d="M${x} ${y}h${w}v${h}h${-w}Z" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/>`;
+const at = (x, y, art) => `<g transform="translate(${x} ${y})">${art}</g>`;
+const fit = (s, width, max, fill) => text(s, Math.min(max, width / Math.max(1, String(s).length) / 0.6), fill);
+const RED = '#d3202a', YELLOW = '#ffd21f', POLE = '<path d="M50 30V80" class="pole"/>';
+// La freccia o i triangoli puntano verso il binario.
+const toTrack = v => v.side === 'right' ? -1 : 1;
+
+function board(v, slant, middle = '') {
+    const n = Number(v.stripes) || 3, w = 22, h = 72, step = Math.min(13, (slant ? h - 12 : h) / n), thick = step * 0.5;
+    let s = '';
+    for (let i = 0; i < n; i++) {
+        const y = 40 + (i - (n - 1) / 2) * step, d = slant ? 6 : 0;
+        s += `<path d="M39 ${y + d - thick / 2}L61 ${y - d - thick / 2}V${y - d + thick / 2}L39 ${y + d + thick / 2}Z" fill="#fff"/>`;
+    }
+    return box(39, 4, w, h) + s + middle + box(39, 4, w, h, 'none', '#111');
+}
+function triangleBoard(v, back, front) {
+    const dir = toTrack(v), marks = v.triangles === '2' ? [20, 60] : [40];
+    return box(39, 4, 22, 72, back, '#111') + marks.map(y => at(50, y, `<path d="M${-7 * dir}-9 ${8 * dir} 0 ${-7 * dir} 9Z" fill="${front}"/>`)).join('');
+}
+const marker = (v, back, front, edge) => POLE + box(24, 8, 52, 52, back, edge) + at(50, 34, `<g transform="scale(${toTrack(v)} 1)">${front}</g>`);
+
+// Un riquadro nero per ogni rango, uno sotto l'altro; sotto, le strisce dell'avviso.
+function speedSign(list, arrow, stripes) {
+    const speeds = (list || '160').split(';').slice(0, 3), foot = stripes ? 18 : 0, h = Math.min(30, (76 - foot) / speeds.length);
+    let y = (80 - h * speeds.length - foot) / 2, s = POLE;
+    for (const speed of speeds) {
+        s += box(18, y, 64, h) + at(50, y + h / 2, fit(speed, 56, h * 0.85, '#fff'));
+        y += h;
+    }
+    if (stripes) s += slashes(y, foot, stripes);
+    if (arrow) s += at(arrow === 'left' ? 9 : 91, 40, `<path d="M${arrow === 'left' ? '-7 0 6-8V8' : '7 0-6-8V8'}Z" fill="#111"/>`);
+    return s;
+}
+const slashes = (y, h, n) => box(18, y, 64, h) + (n === '2' ? [34, 62] : [50]).map(x => `<path d="M${x - 12} ${y + h - 2}L${x + 12} ${y + 2}" stroke="#fff" stroke-width="4"/>`).join('');
+const haltSign = y => box(18, y, 64, 34) + `<path d="M50 ${y}v34" stroke="#fff" stroke-width="9"/>`;
+
+// Cartelli affiancati: rosso dove ci si ferma, giallo per l'avviso.
+function sizeSign(v) {
+    const signs = [...(v.size ? [[v.size, RED, '#fff']] : []), ...(v.sizeNext || '').split(';').filter(Boolean).slice(0, 3).map(s => [s, YELLOW, '#000'])];
+    if (!signs.length) signs.push(['250', RED, '#fff']);
+    const w = Math.min(44, 96 / signs.length), left = 50 - w * signs.length / 2;
+    return POLE + signs.map(([s, back, ink], i) => box(left + i * w, 18, w, 36, back, '#111') + at(left + (i + 0.5) * w, 36, fit(s, w - 6, 22, ink))).join('');
+}
+function carsSign(v) {
+    const next = (v.carsNext || '').split(';').filter(Boolean), empty = !v.cars && !next.length;
+    // In senso orario dal riquadro in basso a sinistra.
+    return POLE + [[20, 38], [20, 6], [52, 6], [52, 38]].map(([x, y], i) => {
+        const s = i ? next[i - 1] || '' : v.cars || (empty ? '8' : '');
+        return box(x, y, 32, 32, !s ? '#fff' : i ? YELLOW : RED, '#111') + at(x + 16, y + 16, fit(s, 28, 20, i ? '#000' : '#fff'));
+    }).join('');
+}
+function routeBoard(v) {
+    const names = (v.destinations || '|Milano|Verona').split('|'), five = names.length > 3;
+    const turns = five ? [-90, -45, 0, 45, 90] : [-45, 0, 45];
+    return box(3, 6, 94, 68) + names.slice(0, turns.length).map((name, i) => {
+        if (!name) return '';
+        const [x, y] = five ? [[20, 67], [24, 20], [50, 13], [76, 20], [80, 67]][i] : [[22, 24], [50, 14], [78, 24]][i];
+        return `<g transform="translate(50 ${five ? 54 : 62}) rotate(${turns[i]})"><path d="M0-4V-22" stroke="#fff" stroke-width="4"/><path d="M0-32-6-20H6Z" fill="#fff"/></g>` + at(x, y, fit(name, 28, 9, '#fff'));
+    }).join('');
+}
+const exitSign = (name, dash) => POLE + box(18, 6, 64, 64, '#fff', '#111') + `<circle cx="50" cy="38" r="27" fill="none" stroke="#111" stroke-width="4"${dash ? ' stroke-dasharray="9 6"' : ''}/>` + at(50, 38, fit(name || 'Nome', 44, 13));
+// Cartelli di cui non c'è un riferimento: una targa neutra con il nome.
+const nameplate = rows => POLE + '<path d="M8 18H92V56H8Z" fill="#fff" stroke="#555" stroke-width="1.6" stroke-dasharray="5 3"/>' + rows.map((s, i) => at(50, 37 + (i - (rows.length - 1) / 2) * 15, fit(s, 78, 14))).join('');
+const splitKm = v => (v.position || v.km || '110.5').split('.');
+
+Object.assign(COMPONENT_ART, {
+    'board-main': v => board(v, true),
+    'board-distant': v => board(v, false),
+    'board-permissive': v => board(v, true, `<path d="M50 4V76" stroke="${YELLOW}" stroke-width="4"/>`),
+    'board-pl': () => box(39, 4, 22, 72, '#111', '#111') + `<path d="M39 4h11v18h-11ZM50 22h11v18h-11ZM39 40h11v18h-11ZM50 58h11v18h-11Z" fill="${YELLOW}"/>`,
+    'board-stop': v => triangleBoard(v, '#111', '#fff'),
+    'board-location': v => triangleBoard(v, '#fff', '#111'),
+    speed: v => speedSign(v.speeds, v.speedArrow),
+    'speed-distant': v => speedSign(v.speedsNext, v.speedArrowNext, v.speedStripes || '1'),
+    'speed-depot': v => nameplate(['Velocità Max', `km/h ${v.speedDepot || '30'}`]),
+    halt: () => POLE + haltSign(18),
+    'halt-distant': v => POLE + haltSign(8) + slashes(42, 18, v.haltStripes || '1'),
+    'halt-size': sizeSign,
+    'halt-cars': carsSign,
+    'halt-model': v => {
+        const models = (v.model || 'ETR 500').split(';').slice(0, 3);
+        return POLE + box(12, 14, 76, 46, RED) + models.map((s, i) => at(50, 37 + (i - (models.length - 1) / 2) * 14, fit(s, 70, models.length > 1 ? 13 : 18, '#fff'))).join('');
+    },
+    'halt-system': v => nameplate([v.system === 'IT:HALT:SCC' ? 'SCC' : 'SCMT']),
+    'route-board': routeBoard,
+    'pl-sign': () => POLE + box(18, 12, 64, 44, '#fff', '#111') + at(50, 34, text('PL', 32)),
+    milestone: v => {
+        const [km, rest] = splitKm(v);
+        return '<path d="M28 76V26Q28 6 50 6T72 26V76Z" fill="#fff" stroke="#111" stroke-width="2"/>' + at(50, 34, fit(km, 38, 22)) + (rest ? at(50, 58, fit(rest, 34, 15)) : '');
+    },
+    'milestone-av': v => {
+        const [km, rest = '0'] = splitKm(v);
+        return POLE + box(24, 6, 52, 32, '#fff', '#111') + at(50, 22, fit(km, 46, 22)) + box(24, 38, 52, 26, '#fff', '#111') + at(50, 51, fit(rest[0], 46, 18));
+    },
+    exit: v => exitSign(v.exit),
+    'exit-distant': v => exitSign(v.exitNext, true),
+    summit: () => nameplate(['Culmine']),
+    rocks: () => nameplate(['Caduta massi']),
+    torches: () => nameplate(['Torce']),
+    'etcs-stop': v => marker(v, '#0b4ea2', `<path d="M-18-9H2V-20L20 0 2 20V9H-18Z" fill="${YELLOW}"/>`, '#fff'),
+    'etcs-location': v => marker(v, '#fff', '<path d="M-18-9H2V-20L20 0 2 20V9H-18Z"/>', '#111')
+});
+function componentArt(id, values = {}) {
+    const art = COMPONENT_ART[id];
+    return typeof art === 'function' ? art(values) : art;
+}

@@ -1,7 +1,7 @@
 const $ = id => document.getElementById(id);
 const state = {
     tab: 'segnali', count: 1, lamps: ['r-g-v', 'sp-g-v', 'sp-g-v'], above: [], below: [], extras: [], speed: '', category: '', shown: '',
-    parts: [], switchType: 'simple', component: { manovra: 'low-light', impianti: 'track' }
+    parts: [], switchType: 'simple', component: { manovra: 'low-light', impianti: 'track', cartelli: 'board-main' }, position: ''
 };
 
 // ---- Scelte ----
@@ -75,6 +75,18 @@ function renderExtras() {
     })));
 }
 
+// Scegliere una tabella sceglie anche la funzione del segnale, perché ne decide il colore.
+function renderPlates() {
+    const role = $('role').value, chosen = state.position && `${role}:${state.position}`;
+    for (const [id, name] of Object.entries(PLATE_ROLES)) {
+        $(`plates-${id}`).replaceChildren(...PLATES.map(p => tile({
+            type: 'radio', name: 'plate', value: `${id}:${p}`, checked: chosen === `${id}:${p}`, text: p,
+            art: svg('-42 -14 84 28', rolePlate(id, p)), label: `${name}: ${plateText(p)}`
+        })));
+    }
+    $('plate-none').checked = !state.position;
+}
+
 function renderSwitch() {
     $('switch-type').replaceChildren(...SWITCHES.map(s => tile({
         type: 'radio', name: 'switch-type', value: s.id, checked: state.switchType === s.id, text: s.text, art: svg('0 0 60 46', SWITCH_ICON[s.id])
@@ -106,7 +118,7 @@ function renderFields(tab) {
 
 function renderComponents(tab) {
     $(`${tab}-tiles`).replaceChildren(...COMPONENTS[tab].map(c => tile({
-        type: 'radio', name: `component-${tab}`, value: c.id, checked: state.component[tab] === c.id, text: c.text, art: svg('0 0 100 80', COMPONENT_ART[c.id])
+        type: 'radio', name: `component-${tab}`, value: c.id, checked: state.component[tab] === c.id, text: c.text, art: svg('0 0 100 80', componentArt(c.id))
     })));
     renderFields(tab);
 }
@@ -122,20 +134,20 @@ function signalResult() {
     const category = state.category || suggested, role = $('role').value;
     $('extras-section').hidden = category === 'distant';
     $('routes-label').hidden = !state.extras.includes('i');
-    $('role-label').hidden = role !== 'entry' && role !== 'exit';
+    $('plates-section').hidden = category === 'distant';
 
     // Un avviso non ha segnali integrativi: le scelte restano, ma non entrano nel risultato.
     const extras = category === 'distant' ? [] : state.extras, speed = category === 'distant' ? '' : state.speed;
     const o = {
         category, states, role, extras, speed, count: state.count,
         side: $('side').value, direction: $('direction').value, tunnel: $('tunnel').checked, gantry: $('gantry').checked,
-        routes: $('routes').value, rolePosition: $('role-position').value, ref: $('ref').value, km: $('km').value
+        routes: $('routes').value, rolePosition: state.position, caption: $('caption').value, ref: $('ref').value, km: $('km').value
     };
     const tags = buildTags(o);
     const number = (tags.find(([k]) => k === 'railway:signal:route:states') || ['', ''])[1].split(';')[0].replace(/[^\w]/g, '');
     const shown = aspects.find(a => a.code === state.shown) || aspects[0];
 
-    $('field').innerHTML = shown ? drawField(shown, { ...o, number }) : '';
+    $('field').innerHTML = shown ? drawField(shown, { ...o, number, position: category === 'distant' ? '' : state.position, caption: category === 'distant' ? '' : CLEAN.models(o.caption) }) : '';
     $('aspects').innerHTML = aspects.map(a => `<li><button type="button" data-aspect="${a.code}" aria-pressed="${a === shown}">
         ${smallSignal(a, o)}<span><b>${a.plan}</b> <code>${a.code}</code><small>${a.text}</small></span></button></li>`).join('');
     $('states').textContent = states;
@@ -160,7 +172,7 @@ function componentResult(tab) {
     const { tags, notes } = buildComponentTags(component, values);
     $(`${tab}-info`).textContent = component.info || '';
     return {
-        tags, warnings: notes, plan: svg('0 0 100 80', COMPONENT_ART[component.id], component.text),
+        tags, warnings: notes, plan: svg('0 0 100 80', componentArt(component.id, { ...values, ...cleanValues(component, values) }), component.text),
         where: component.where ? `${component.where}.` : component.signal ? 'Su un nodo del binario, dove si trova il segnale.' : ''
     };
 }
@@ -170,6 +182,7 @@ function update() {
     const { tags, plan, warnings, where } = signals ? signalResult() : state.tab === 'deviatoi' ? switchResult() : componentResult(state.tab);
     document.querySelectorAll('[data-signals]').forEach(el => { el.hidden = !signals; });
     $('result').dataset.tab = state.tab;
+    $('plan-caption').textContent = state.tab === 'cartelli' ? 'Sul terreno' : 'Sul piano';
     $('plan').innerHTML = plan;
     $('tags').textContent = tags.map(([k, v]) => `${k}=${v}`).join('\n');
     $('tags-box').hidden = !tags.length;
@@ -186,6 +199,7 @@ function renderAll() {
     renderLamps();
     renderSymbols();
     renderExtras();
+    renderPlates();
     renderSwitch();
     Object.keys(COMPONENTS).forEach(renderComponents);
     update();
@@ -240,6 +254,15 @@ $('form').addEventListener('input', ({ target }) => {
         state[name] = target.checked ? [...state[name], value] : state[name].filter(id => id !== value);
     } else if (name === 'parts') {
         state.parts = target.checked ? [...state.parts, value] : state.parts.filter(id => id !== value);
+    } else if (name === 'plate') {
+        const [role, position] = value.split(':');
+        if (position) $('role').value = role;
+        state.position = position || '';
+        renderPlates();
+        $('form').querySelector('[name=plate]:checked').focus();
+    } else if (target.id === 'role') {
+        if (!(value in PLATE_ROLES)) state.position = '';
+        renderPlates();
     } else if (name === 'speed') {
         state.speed = value;
     } else if (name === 'switch-type') {
