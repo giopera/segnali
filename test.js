@@ -1,8 +1,9 @@
 // node --test test.js
 const test = require('node:test'), assert = require('node:assert');
-const { SWITCH_PARTS, SWITCH_NONE, EXAMPLES, ASPECTS, SYMBOLS, COMPONENTS, FIELDS, EXTRAS, GUIDE_ROWS } = require('./data.js');
+const { SWITCHES, SPEEDS, PLATES, SWITCH_PARTS, SWITCH_NONE, EXAMPLES, ASPECTS, SYMBOLS, COMPONENTS, FIELDS, EXTRAS, GUIDE_ROWS } = require('./data.js');
 const { PHOTOS, DOUBTS, RECOGNIZE } = require('./riconoscere.js');
-const { generateStates, suggestCategory, checkCategory, buildTags, pickPart, buildSwitchTags, buildComponentTags, guessAspects, buildGuessTags } = require('./logic.js');
+const { CATALOG } = require('./catalogo.js');
+const { generateStates, suggestCategory, checkCategory, buildTags, pickPart, buildSwitchTags, buildComponentTags, guessAspects, buildGuessTags, signalFor, plainText, searchWords, matches } = require('./logic.js');
 const states = (lamps, above = [], below = []) => generateStates({ lamps, above, below }).states;
 const planCodes = e => generateStates(e).aspects.map(a => a.plan).sort();
 
@@ -252,15 +253,16 @@ test('le schede per riconoscere gli apparecchi sono complete', () => {
     const fs = require('node:fs'), items = RECOGNIZE.flatMap(g => g.items), ids = items.map(i => i.id);
     assert.equal(new Set(ids).size, ids.length);
     for (const i of items) {
-        assert.ok(i.title && i.look && i.means && i.confuse && (i.photos || i.art) && (i.tags || i.proposed || i.variants), i.id);
+        assert.ok(i.title && i.look && i.means && i.example && i.confuse && (i.photos || i.art) && (i.tags || i.proposed || i.variants), i.id);
         for (const tag of [...i.tags || [], ...i.proposed || []]) assert.match(tag, /^[a-z:_]+=\S.*$/);
     }
     for (const [, , id] of DOUBTS) assert.ok(ids.includes(id), id);
     // Ogni foto usata esiste e ha autore e licenza; nessun file resta senza una scheda.
-    const used = new Set(items.flatMap(i => (i.photos || []).map(([id]) => id)));
+    const entries = CATALOG.flatMap(g => Object.values(g.items));
+    const used = new Set([...items.flatMap(i => i.photos || []), ...entries.flatMap(([, , more = {}]) => more.photo ? [more.photo] : [])].map(([id]) => id));
     assert.deepEqual([...used].sort(), Object.keys(PHOTOS).sort());
     assert.deepEqual(fs.readdirSync(`${__dirname}/img`).sort(), [...used].map(id => `${id}.webp`).sort());
-    for (const [file, author, licence] of Object.values(PHOTOS)) assert.ok(/\.jpg$/.test(file) && author && /^by(-sa)?\/\d\.\d(\/jp)?$/.test(licence), file);
+    for (const [file, author, licence] of Object.values(PHOTOS)) assert.ok(/\.jpe?g$/i.test(file) && author && /^(by(-sa)?\/\d\.\d(\/jp)?|(zero|mark)\/1\.0)$/.test(licence), file);
 });
 test('le boe: quante sono, se una ha il cavo, per quale verso', () => {
     const balise = COMPONENTS.impianti.find(c => c.id === 'balise');
@@ -284,4 +286,40 @@ test('i tag delle schede sono quelli del generatore', () => {
         }
         assert.ok(proposed.every(tag => !made.tags.some(t => t.join('=') === tag)), id);
     }
+});
+test('il catalogo spiega ogni elemento delle altre schede, con un esempio', () => {
+    const listed = kind => CATALOG.filter(g => g.kind === kind).flatMap(g => Object.entries(g.items).flatMap(([id, [, , more = {}]]) => [id, ...(more.also || []).filter(x => x !== id)])).sort();
+    const ids = list => list.map(x => x.id).filter(Boolean).sort();
+    assert.deepEqual(listed('aspect'), ASPECTS.map(a => a.code).sort());
+    assert.deepEqual(listed('symbol'), [...ids(SYMBOLS), 'lamps'].sort());
+    assert.deepEqual(listed('extra'), ids(EXTRAS));
+    assert.deepEqual(listed('speed'), [...ids(SPEEDS), ...PLATES].sort());
+    assert.deepEqual(listed('type'), ids(SWITCHES));
+    assert.deepEqual(listed('part'), ids(SWITCH_PARTS));
+    for (const [tab, list] of Object.entries(COMPONENTS)) {
+        assert.deepEqual(Object.keys(CATALOG.find(g => g.kind === 'component' && g.tab === tab).items).sort(), ids(list), tab);
+    }
+    const cards = RECOGNIZE.flatMap(g => g.items).map(i => i.id);
+    for (const [id, [what, example, more = {}]] of CATALOG.flatMap(g => Object.entries(g.items))) {
+        assert.match(what, /[.)]$/, id);
+        assert.match(example, /[.)]$/, id);
+        assert.ok(!more.card || cards.includes(more.card), id);
+    }
+});
+test('ogni aspetto del catalogo si apre in un segnale che lo può mostrare', () => {
+    for (const { code } of ASPECTS) {
+        const { aspects, warnings } = generateStates(signalFor(code));
+        assert.ok(aspects.some(a => a.code === code), code);
+        assert.deepEqual(warnings, [], code);
+    }
+});
+test('la ricerca ignora maiuscole, accenti, plurali e parole piccole', () => {
+    const finds = (query, text) => matches(plainText(text), searchWords(query));
+    assert.ok(finds('Frecce gialle', 'Quadrato blu con una freccia gialla'));
+    assert.ok(finds('velocita', 'VELOCITÀ MAX'));
+    assert.ok(finds('luce blu del deviatoio', 'Luci blu, numero dei deviatoi'));
+    assert.ok(finds('P', 'P nera su tabella bianca') && !finds('P', 'Portale'));
+    assert.ok(finds('railway:signal:stop', 'railway:signal:stop=IT:HALT'));
+    assert.ok(!finds('freccia rossa', 'freccia gialla'));
+    assert.deepEqual(searchWords('  '), []);
 });

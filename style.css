@@ -114,14 +114,35 @@ thead th{border:0;font-weight:600}
 td svg{display:block;width:22px;margin-bottom:4px}
 td code{white-space:nowrap;font-size:12.5px}
 main:has(#result[hidden]){grid-template-columns:minmax(0,1fr)}
-#panel-riconoscere>section{max-width:46em}
+#panel-riconoscere>.prose{max-width:46em}
+#search-box{position:sticky;top:0;z-index:1;margin:20px 0 0;padding:12px 0;background:var(--bg);border-bottom:1px solid var(--line)}
+#search-box label{font-weight:600}
+#search-box div{display:flex;gap:8px;max-width:640px;margin-top:4px}
+#search{flex:1;height:48px;padding:0 14px;border:1px solid var(--ink);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+#search::-webkit-search-cancel-button{display:none}
+#found{margin:0;font-size:14px;color:var(--soft)}
+#found:not(:empty){margin-top:6px}
+#panel-riconoscere.searching{display:flex;flex-direction:column}
+.searching #cards,.searching #catalog{display:contents}
+#jumps{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+#jumps button{font-size:14px;padding:0 12px}
 #panel-riconoscere ul{padding-left:20px}
 #doubts{margin:0}
 dt{font-weight:600}
 #doubts dt{margin-top:12px}
 dd{margin:0}
-.cards{columns:340px;column-gap:20px}
-article{display:flex;flex-direction:column;gap:10px;break-inside:avoid;margin-bottom:20px;padding:16px;border:1px solid var(--line);border-radius:12px;scroll-margin-top:12px}
+#cards>section,#catalog>section,article{scroll-margin-top:110px}
+/* In ogni riga le schede sono alte come la più lunga, e il pulsante sta in fondo. */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));grid-auto-flow:dense;gap:20px}
+.cards.small{grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:16px}
+article,.body{display:flex;flex-direction:column;gap:10px}
+article{padding:16px;border:1px solid var(--line);border-radius:12px}
+.body{flex:1}
+.body>button{margin-top:auto}
+.small article{padding:12px}
+.small h3{font-size:16px}
+.small p{font-size:15px}
+.small .hint{font-size:14px}
 article h3,article p,article dl{margin:0}
 article h3{font-size:18px;line-height:1.3}
 article dl{display:grid;gap:2px;font-size:15px}
@@ -131,19 +152,53 @@ article button{align-self:start}
 .pictures figcaption{text-align:left}
 .pictures small{display:block;font-size:12px}
 .pictures img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:8px;background:var(--panel)}
-.drawing{padding:10px;border:1px solid var(--line);border-radius:8px;background:#fff}
-.drawing svg{display:block;width:100%;max-height:220px}
+.drawing{padding:10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:#000}
+.drawing svg{display:block;width:100%;height:100%}
+.pictures figure>.drawing{aspect-ratio:3/2}
+.pictures figure{position:relative}
+.drawings,.inset{display:flex}
+.drawings{aspect-ratio:3/2;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.drawings .drawing,.inset .drawing{position:relative;flex:1;border:0;border-radius:0}
+.drawings .drawing{padding:12px 12px 26px}
+.drawings small{position:absolute;inset:auto 0 5px;text-align:center;font-size:12px;color:#3d3a36}
+.drawing.ground{background:linear-gradient(#a9c4d6,#dfe7e6);display:flex;justify-content:center;gap:8px}
+/* Le luci hanno la stessa misura in tutti gli aspetti. */
+.drawing.lights{align-items:center}
+.drawing.lights svg{width:32px;height:auto}
+/* Sopra la foto, in piccolo, la figura del piano o del cartello. */
+.inset{position:absolute;top:8px;right:8px;gap:4px}
+.inset.left{right:auto;left:8px}
+.inset .drawing{flex:none;width:64px;height:56px;padding:6px;border:1px solid #6d7276;border-radius:6px}
+.inset small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #panel-riconoscere .tag-list{list-style:none;margin:0;padding:0;font-size:13px}
-.variant{display:grid;grid-template-columns:52px 1fr;gap:12px;margin:0;padding-top:12px;border-top:1px solid var(--line);font-size:15px}
-.variant .drawing{padding:6px;align-self:start}
-.variant>div:last-child{display:grid;gap:6px;align-content:start;justify-items:start}
+.variants{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.variants section{display:grid;grid-template-columns:52px 1fr;gap:12px;margin:0;padding-top:12px;border-top:1px solid var(--line);font-size:15px}
+.variants .drawing{padding:6px;align-self:start;aspect-ratio:auto}
+.variants section>div:last-child{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.variants button{margin-top:auto}
 h4{margin:0;font-size:15px}
 .tag-list code{overflow-wrap:anywhere}
 .tag-list em{font-size:12px;font-style:normal;padding:1px 6px;border-radius:6px;background:var(--warn)}
 footer{border-top:1px solid var(--line);padding:24px var(--g);font-size:14px;color:var(--soft)}
 footer p{margin:0 0 8px;max-width:60em}
 
+@media(max-width:599px){
+  .small article{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px}
+  .small .drawings,.small .pictures img{aspect-ratio:1}
+  .small .drawings{flex-direction:column}
+  .small .drawings:has(.drawing+.drawing){aspect-ratio:auto}
+  .small .drawings:has(.drawing+.drawing) .drawing{flex:none;aspect-ratio:1}
+  .small .drawings .drawing{padding:8px 8px 24px}
+  .small .inset{position:static;margin-top:8px}
+  .small .inset .drawing{flex:1;width:auto}
+  .small .pictures{align-content:start}
+}
+@media(min-width:700px){
+  .wide{grid-column:1/-1}
+  .wide .pictures{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));max-width:760px}
+}
 @media(min-width:960px){
+  .wide:not(:has(.variants)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
   .jump{display:none}
   main{grid-template-columns:minmax(0,1fr) 440px;gap:48px;align-items:start}
   aside{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}

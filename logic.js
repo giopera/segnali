@@ -170,6 +170,25 @@ function buildSwitchTags(o) {
     return { tags, proposed, notes };
 }
 
+// Il segnale più semplice che può dare un aspetto: le luci e il simbolo complementare che servono.
+function signalFor(code) {
+    // Un solo colore fisso si ha anche senza simboli. Il pallino sopra va con la V rovesciata, o manca il giallo da solo.
+    const symbol = side => SYMBOLS.filter(s => code.length > 1 && s[side] === code).map(s => s.id);
+    return { lamps: ['r-g-v', 'sp-g-v', 'sp-g-v'].slice(0, ASPECTS.find(a => a.code === code).lights.length), above: code === 'Y-Y' ? ['dot', 'lambda'] : symbol('above'), below: symbol('below') };
+}
+
+// ---- Ricerca ----
+
+const SMALL_WORDS = new Set('a al alla con che da dal dalla dei del della di e gli i il in la le lo nel nella o per su sul sulla un una uno'.split(' '));
+const plainText = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9λ]+/g, ' ').trim();
+// Le parole cercate, senza la fine: rosso trova rossa e rossi, freccia trova frecce.
+const searchWords = query => {
+    const all = plainText(query).split(' ').filter(Boolean), useful = all.filter(w => !SMALL_WORDS.has(w));
+    return (useful.length ? useful : all).map(w => /\d/.test(w) || w.length < 4 ? w : w.replace(/h?[aeiou]+$/, ''));
+};
+// Trova chi ha tutte le parole. Quelle di una o due lettere devono essere uguali, le altre bastano all'inizio.
+const matches = (text, words) => words.every(w => ` ${text} `.includes(w.length < 3 ? ` ${w} ` : ` ${w}`));
+
 // I valori dei campi come vanno nei tag; li usa anche il disegno.
 const cleanValues = (component, values) => Object.fromEntries((component.fields || []).map(id =>
     [id, FIELDS[id].check ? values[id] : CLEAN[FIELDS[id].clean || 'text'](values[id])]));
@@ -235,4 +254,4 @@ function buildGuessTags(o, { aspects, states }) {
     return tags;
 }
 
-if (typeof module !== 'undefined') module.exports = { guessAspects, buildGuessTags, lampsFor, generateStates, suggestCategory, checkCategory, buildTags, pickPart, buildSwitchTags, buildComponentTags };
+if (typeof module !== 'undefined') module.exports = { guessAspects, buildGuessTags, lampsFor, generateStates, suggestCategory, checkCategory, buildTags, pickPart, buildSwitchTags, buildComponentTags, signalFor, plainText, searchWords, matches };
