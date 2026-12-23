@@ -104,8 +104,11 @@ function renderSwitch() {
     $('switch-type').replaceChildren(...SWITCHES.map(s => tile({
         type: 'radio', name: 'switch-type', value: s.id, checked: state.switchType === s.id, text: s.text, art: svg('0 0 60 46', SWITCH_ICON[s.id])
     })));
-    $('switch-parts').replaceChildren(...groups(SWITCH_PARTS, p => tile({
-        type: 'checkbox', name: 'parts', value: p.id, checked: state.parts.includes(p.id), text: p.text, art: svg('-21 -18 42 36', PART_ART[p.id])
+    // Dove se ne sceglie una sola, la prima voce è «nessuna».
+    const items = SWITCH_PARTS.flatMap((p, i) => p.one && SWITCH_PARTS.findIndex(x => x.one === p.one) === i ? [{ id: '', one: p.one, text: SWITCH_NONE[p.one], group: p.group }, p] : [p]);
+    const picked = p => p.id ? state.parts.includes(p.id) : !SWITCH_PARTS.some(x => x.one === p.one && state.parts.includes(x.id));
+    $('switch-parts').replaceChildren(...groups(items, p => tile({
+        type: p.one ? 'radio' : 'checkbox', name: p.one ? `parts-${p.one}` : 'parts', value: p.id, checked: picked(p), text: p.text, art: svg('-21 -18 42 36', PART_ART[p.id] || '')
     })));
 }
 
@@ -335,8 +338,8 @@ $('form').addEventListener('input', ({ target }) => {
         describeLamps();
     } else if (name === 'above' || name === 'below' || name === 'extras') {
         state[name] = target.checked ? [...state[name], value] : state[name].filter(id => id !== value);
-    } else if (name === 'parts') {
-        state.parts = target.checked ? [...state.parts, value] : state.parts.filter(id => id !== value);
+    } else if (name === 'parts' || name.startsWith('parts-')) {
+        state.parts = pickPart(state.parts, value, target.checked, name.slice(6));
     } else if (name === 'plate') {
         const [role, position] = value.split(':');
         if (position) $('role').value = role;

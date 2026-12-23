@@ -10,7 +10,7 @@
 // Tema scelto con il pulsante, condiviso da tutti i siti *.giope.re. Senza cookie vale quello del sistema.
 { const t = /(?:^|; )giope_theme=(light|dark)/.exec(document.cookie); if (t) document.documentElement.dataset.theme = t[1]; }
 </script>
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
 <header>
@@ -101,7 +101,7 @@
   </section>
   <section>
     <h2>Figure sul deviatoio</h2>
-    <p class="hint">Servono a ricomporre il disegno e i tag. Quelli che il wiki non documenta sono mostrati a parte, come proposta.</p>
+    <p class="hint">Scegli una sola manovra elettrica, un solo fermadeviatoio e un solo segnale. La leva, i controlli e le altre figure si aggiungono. I tag che il wiki non documenta sono mostrati a parte, come proposta.</p>
     <label id="switch-keys-label" class="field" hidden>Numeri delle chiavi del fermadeviatoio<input id="switch-keys" type="text" placeholder="25/35-45"></label>
     <div id="switch-parts"></div>
   </section>
@@ -269,13 +269,13 @@
 </main>
 <footer>
   <p>Sui piani schematici G è il giallo e V il verde. In OSM Y è il giallo e G il verde. Le parentesi indicano le luci lampeggianti: <code>(Y-G)</code> insieme, <code>(Y)-(G)</code> alternate.</p>
-  <p>Fonti: <a href="https://www.segnalifs.it/sfi/it/ac/N_schematici.htm">I piani schematici</a> su segnalifs.it e <a href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Signals_in_Italy">Signals in Italy</a>, <a href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Signs_in_Italy">Signs in Italy</a> e <a href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Tagging">OpenRailwayMap/Tagging</a> sul wiki di OpenStreetMap. Le icone di <a href="https://github.com/hiddewie/OpenRailwayMap-vector">OpenRailwayMap-vector</a> sono un riferimento per i cartelli, insieme alle figure del Regolamento sui Segnali. Figure dei piani: Istruzione per il Servizio dei Deviatori (ISD) di RFI, allegato 4. Codice su <a href="https://github.com/giopera/segnali">GitHub</a>.</p>
+  <p>Fonti: <a href="https://www.segnalifs.it/sfi/it/ac/N_schematici.htm">I piani schematici</a> su segnalifs.it e <a href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Signals_in_Italy">Signals in Italy</a>, <a href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Signs_in_Italy">Signs in Italy</a> e <a href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Tagging">OpenRailwayMap/Tagging</a> sul wiki di OpenStreetMap. Le icone di <a href="https://github.com/hiddewie/OpenRailwayMap-vector">OpenRailwayMap-vector</a> sono un riferimento per i cartelli, insieme alle figure del Regolamento sui Segnali. Figure dei piani: Istruzione per il Servizio dei Deviatori (ISD) di RFI, allegato 4, e per il DCF la <a href="https://www.cifi.it/UplDocumenti/Trieste21092021/3-Cher.pdf">presentazione di RFI per il CIFI</a>. Codice su <a href="https://github.com/giopera/segnali">GitHub</a>.</p>
 </footer>
-<script src="data.js?v=11"></script>
-<script src="figures.js?v=11"></script>
-<script src="signs.js?v=11"></script>
-<script src="logic.js?v=11"></script>
-<script src="script.js?v=11"></script>
+<script src="data.js?v=12"></script>
+<script src="figures.js?v=12"></script>
+<script src="signs.js?v=12"></script>
+<script src="logic.js?v=12"></script>
+<script src="script.js?v=12"></script>
 <script>
 {
   const root = document.documentElement, btn = document.getElementById("theme");

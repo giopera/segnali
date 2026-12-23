@@ -292,16 +292,19 @@ const PART_ART = {
     'drive-notrail': '<path d="M-17-8H17V8H-17Z" stroke="#000" stroke-width="2.4"/>',
     control: '<path d="M-8-9H8L0 9Z"/>',
     'control-trail': '<path d="M-8-9H8L0 9Z" fill="#fff" stroke="#000" stroke-width="2"/><path d="M0-9H8L0 9Z"/>',
-    sid: '<path d="M-17 0-8.5-15H8.5L17 0 8.5 15H-8.5Z" fill="#fff" stroke="#000" stroke-width="2.4"/><path d="M-8.5-15H8.5L-8.5 15H8.5Z"/>',
-    dcf: '<path d="M-19-8H19V8H-19Z"/>',
+    sid: '<path d="M-14 14H14M-8 14V-13H8V14M-5-7V5M-5-1H4" fill="none" stroke="#000" stroke-width="2.4"/>',
+    // I segni del DCF sono quelli della presentazione RFI del 2021 per il CIFI: nell'allegato 4 dell'ISD non ci sono.
+    dcf: '<path d="M-17 0-8.5-15H8.5L17 0 8.5 15H-8.5Z" fill="#fff" stroke="#000" stroke-width="2.4"/><path d="M-8.5-15H8.5L-8.5 15H8.5Z"/>',
+    'dcf-rpa': '<path d="M-17 0-8.5-15H8.5L17 0 8.5 15H-8.5ZM-8.5-15V15M8.5-15V15" fill="#fff" stroke="#000" stroke-width="2.4"/>',
     limit: '<path d="M-4-15V15M4-15V15" stroke="#000" stroke-width="2.2"/>',
     'limit-neg': '<path d="M-4-15V15M4-15V15" stroke="#000" stroke-width="2.2"/><path d="M-18 0H-13M13 0H18M-13-5V5M-10-5V5M10-5V5M13-5V5" stroke="#000" stroke-width="2"/>'
 };
 // I fermadeviatoi: cerchio sulla rotaia di sinistra o quadro su quella di destra, sbarrati se non tallonabili, con un triangolo se controllati.
 const stem = '<path d="M0 3V16" stroke="#000" stroke-width="2.4"/>', slash = '<path d="M-10 6 10-16" stroke="#000" stroke-width="2.4"/>';
 for (const { id } of SWITCH_PARTS.filter(p => p.key)) {
-    PART_ART[id] = stem + (id.includes('right') ? '<path d="M-7.5-12.5H7.5V2.5H-7.5Z"' : '<circle cy="-5" r="8"') + ' fill="#fff" stroke="#000" stroke-width="2.4"/>' +
-        (id.endsWith('notrail') ? slash : '') + (id.includes('control') ? '<path d="M9-5 18-10V0Z"/>' : '');
+    const lock = shape => stem + shape + ' fill="#fff" stroke="#000" stroke-width="2.4"/>' + (id.endsWith('notrail') ? slash : '') + (id.includes('control') ? '<path d="M9-5 18-10V0Z"/>' : '');
+    const left = lock('<circle cy="-5" r="8"'), right = lock('<path d="M-7.5-12.5H7.5V2.5H-7.5Z"');
+    PART_ART[id] = id.includes('both') ? `<g transform="translate(-12 0) scale(.66)">${left}</g><g transform="translate(8 0) scale(.66)">${right}</g>` : id.includes('right') ? right : left;
 }
 const crossbar = '<path d="M-14-5H14" stroke="#000" stroke-width="2.4"/>', halfLock = '<circle cy="-5" r="8" fill="#fff" stroke="#000" stroke-width="2.4"/><path d="M0-13A8 8 0 0 1 0 3Z"/>';
 Object.assign(PART_ART, {

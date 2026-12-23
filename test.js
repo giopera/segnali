@@ -1,7 +1,7 @@
 // node --test test.js
 const test = require('node:test'), assert = require('node:assert');
-const { EXAMPLES, ASPECTS, SYMBOLS, COMPONENTS, FIELDS, EXTRAS, GUIDE_ROWS } = require('./data.js');
-const { generateStates, suggestCategory, checkCategory, buildTags, buildSwitchTags, buildComponentTags, guessAspects, buildGuessTags } = require('./logic.js');
+const { SWITCH_PARTS, SWITCH_NONE, EXAMPLES, ASPECTS, SYMBOLS, COMPONENTS, FIELDS, EXTRAS, GUIDE_ROWS } = require('./data.js');
+const { generateStates, suggestCategory, checkCategory, buildTags, pickPart, buildSwitchTags, buildComponentTags, guessAspects, buildGuessTags } = require('./logic.js');
 const states = (lamps, above = [], below = []) => generateStates({ lamps, above, below }).states;
 const planCodes = e => generateStates(e).aspects.map(a => a.plan).sort();
 
@@ -133,7 +133,7 @@ test('marker, zone e trazione', () => {
     assert.ok(!low.flat().includes('go') && low.every(([k]) => k !== 'undefined'));
 });
 test('i simboli aggiunti ai deviatoi e ai passaggi a livello', () => {
-    const o = { type: 'simple', side: 'left', speed: '', electric: '', local: '', ref: '', parts: ['lock-key', 'lock-key-right-control', 'heating', 'lever'] };
+    const o = { type: 'simple', side: 'left', speed: '', electric: '', local: '', ref: '', parts: ['lock-key-both-control', 'heating', 'lever'] };
     const { tags, notes } = buildSwitchTags(o), got = Object.fromEntries(tags);
     assert.equal(tags.filter(([k]) => k === 'railway:local_operated:lockable').length, 1);
     assert.equal(got['railway:switch:heated'], 'yes');
@@ -230,4 +230,20 @@ test('la manovra elettrica sul deviatoio ha un tag', () => {
     assert.deepEqual(proposed, [['railway:switch:position_detection', 'yes'], ['railway:switch:trailable', 'no']]);
     assert.equal(notes.length, 0);
     assert.equal(Object.fromEntries(buildSwitchTags({ ...o, electric: 'no' }).tags)['railway:switch:electric'], 'no');
+});
+test('manovra elettrica, fermadeviatoio e segnale si escludono, leva e controlli si aggiungono', () => {
+    const choose = (...ids) => ids.reduce((parts, id) => pickPart(parts, id, true, SWITCH_PARTS.find(p => p.id === id).one), []);
+    assert.deepEqual(choose('drive-trail', 'lever', 'drive-half', 'drive-notrail'), ['lever', 'drive-notrail']);
+    assert.deepEqual(choose('lock-key', 'lock-electric', 'control', 'control-trail', 'dcf', 'lock-external'), ['control', 'control-trail', 'dcf', 'lock-external']);
+    assert.deepEqual(choose('disc-info', 'sid', 'drive-trail', 'trail'), ['drive-trail', 'trail']);
+    // La voce «nessuna» toglie solo le figure del suo gruppo; le altre si tolgono una alla volta.
+    assert.deepEqual(pickPart(['lever', 'drive-trail', 'lock-key'], '', true, 'drive'), ['lever', 'lock-key']);
+    assert.deepEqual(pickPart(['lever', 'drive-trail'], 'lever', false), ['drive-trail']);
+    // Il DCF è di uno dei due tipi, e ha sempre il suo indicatore luminoso.
+    assert.deepEqual(choose('dcf', 'dcf-rpa'), ['dcf-rpa']);
+    const o = { type: 'simple', side: 'left', speed: '', electric: '', local: '', ref: '', parts: ['drive-notrail', 'dcf'] };
+    assert.equal(buildSwitchTags(o).notes.length, 1);
+    assert.match(buildSwitchTags({ ...o, parts: [...o.parts, 'sid'] }).notes.join(), /^Su un nodo a parte.*railway:signal:switch:form=light/);
+    for (const one of Object.keys(SWITCH_NONE)) assert.equal(new Set(SWITCH_PARTS.filter(p => p.one === one).map(p => p.group)).size, 1);
+    assert.ok(SWITCH_PARTS.every(p => !p.one || SWITCH_NONE[p.one]));
 });
