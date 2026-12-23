@@ -35,7 +35,8 @@ go after that one. The result is an estimate, so the tags carry a `fixme`.
 ## Recognising equipment on the ground
 
 `#riconoscere` shows what the equipment looks like, what it means, what it is easily confused with, and its tags. Each card has its own
-address, such as `#riconoscere/dcf`. Texts, photo credits and drawings are in `riconoscere.js`. The photos in `img/` come from Wikimedia Commons,
+address, such as `#riconoscere/dcf`. Below the cards, `catalogo.js` explains every element of the other tabs with an example, so adding an element to
+`data.js` means adding it there too (`test.js` checks it). The search box looks in titles, texts, extra words and tags. Texts, photo credits and drawings are in `riconoscere.js`. The photos in `img/` come from Wikimedia Commons,
 cropped and resized, and each keeps the Creative Commons licence shown under it on the page. The drawings are our own.
 
 ## Tabs
@@ -53,6 +54,7 @@ drawing can be a function of the field values. The signs are our own drawings, a
 - `figures.js`: the drawings of the plan and the light signal as on the ground
 - `signs.js`: the signs, and the other signals as on the ground
 - `riconoscere.js`, `img/`: the cards and photos of `#riconoscere`
+- `catalogo.js`: what every element of the other tabs is, with an example
 - `logic.js`: from the figure to states and tags, without touching the page
 - `script.js`, `index.html`, `style.css`: the page. Raise the `?v=` numbers in `index.html` when a file changes
 - `test.js`: `node --test test.js`

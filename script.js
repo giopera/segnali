@@ -255,14 +255,15 @@ function guideResult() {
 
 function photo([id, caption]) {
     const [file, author, licence, place] = PHOTOS[id], [name, version, country] = licence.split('/');
+    const free = { zero: 'CC0', mark: 'pubblico dominio' }[name];
     const figure = document.createElement('figure');
-    figure.innerHTML = `<img src="img/${id}.webp?v=13" loading="lazy" alt=""><figcaption><span></span> <small>Foto: <a></a>, <a></a>${place ? `. ${place}` : ''}</small></figcaption>`;
+    figure.innerHTML = `<img src="img/${id}.webp?v=14" loading="lazy" alt=""><figcaption><span></span> <small>Foto: <a></a>, <a></a>${place ? `. ${place}` : ''}</small></figcaption>`;
     const [page, rights] = figure.querySelectorAll('a');
     figure.querySelector('img').alt = figure.querySelector('span').textContent = caption;
     page.textContent = author;
     page.href = `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file)}`;
-    rights.textContent = `CC ${name.toUpperCase()} ${version}${country ? ` ${country}` : ''}`;
-    rights.href = `https://creativecommons.org/licenses/${licence}/`;
+    rights.textContent = free || `CC ${name.toUpperCase()} ${version}${country ? ` ${country}` : ''}`;
+    rights.href = `https://creativecommons.org/${free ? 'publicdomain' : 'licenses'}/${licence}/`;
     return figure;
 }
 
@@ -279,11 +280,18 @@ function openButton(open) {
     return button;
 }
 
+// Il testo in cui cercare: quello che si legge, più le parole e i tag che non sono scritti.
+function searchable(el, ...more) {
+    el.dataset.search = plainText([...el.querySelectorAll('h3, h4, p, dd, code'), ...more.map(textContent => ({ textContent }))].map(x => x.textContent || '').join(' '));
+    return el;
+}
+
 function card(item) {
     const el = document.createElement('article');
     el.id = `card-${item.id}`;
-    el.innerHTML = '<h3></h3><div class="pictures"></div><p></p><dl><dt>Che cosa vuol dire</dt><dd></dd><dt>Da non confondere</dt><dd></dd></dl><ul class="tag-list"></ul>';
-    const [title, pictures, look, text, tags] = el.children, [means, confuse] = text.querySelectorAll('dd');
+    el.classList.toggle('wide', !!item.wide);
+    el.innerHTML = '<div class="pictures"></div><div class="body"><h3></h3><p></p><dl><dt>Che cosa vuol dire</dt><dd></dd><dt>Esempio</dt><dd></dd><dt>Da non confondere</dt><dd></dd></dl><ul class="tag-list"></ul></div>';
+    const [pictures, body] = el.children, [title, look, text, tags] = body.children, [means, example, confuse] = text.querySelectorAll('dd');
     title.textContent = item.title;
     pictures.append(...(item.photos || []).map(photo));
     if (item.art) {
@@ -294,29 +302,100 @@ function card(item) {
     }
     look.textContent = item.look;
     means.textContent = item.means;
+    example.textContent = item.example;
     confuse.textContent = item.confuse;
     if (item.extra) text.append(...['dt', 'dd'].map((name, i) => Object.assign(document.createElement(name), { textContent: item.extra[i] })));
     tags.append(...tagItems(item));
-    for (const variant of item.variants || []) {
-        const box = document.createElement('section');
-        box.className = 'variant';
-        box.innerHTML = `<div class="drawing">${svg('-13 6 26 78', POST_ART[variant.art]())}</div><div><h4></h4><p></p><ul class="tag-list"></ul></div>`;
-        const [name, meaning, list] = box.lastChild.children;
-        name.textContent = variant.title;
-        meaning.textContent = variant.means;
-        list.append(...tagItems(variant));
-        if (variant.open) box.lastChild.append(openButton(variant.open));
-        el.append(box);
-    }
     if (!tags.children.length) tags.remove();
-    if (item.note) el.append(Object.assign(document.createElement('p'), { className: 'hint', textContent: item.note }));
+    if (item.note) body.append(Object.assign(document.createElement('p'), { className: 'hint', textContent: item.note }));
     if (item.source) {
         const p = document.createElement('p');
         p.append(Object.assign(document.createElement('a'), { textContent: item.source[0], href: item.source[1] }));
-        el.append(p);
+        body.append(p);
     }
-    if (item.open) el.append(openButton(item.open));
-    return el;
+    if (item.open) body.append(openButton(item.open));
+    if (item.variants) {
+        const list = document.createElement('div');
+        list.className = 'variants';
+        list.append(...item.variants.map(variant => {
+            const box = document.createElement('section');
+            box.innerHTML = `<div class="drawing">${svg('-13 6 26 78', POST_ART[variant.art]())}</div><div><h4></h4><p></p><p></p><ul class="tag-list"></ul></div>`;
+            const [name, meaning, sample, own] = box.lastChild.children;
+            name.textContent = variant.title;
+            meaning.textContent = variant.means;
+            sample.textContent = `Esempio: ${variant.example}`;
+            own.append(...tagItems(variant));
+            if (variant.open) box.lastChild.append(openButton(variant.open));
+            return box;
+        }));
+        el.append(list);
+    }
+    return searchable(el, 'apparecchio');
+}
+
+// Ogni voce del catalogo prende nome, disegni e tag da data.js.
+// drawings: quello che si vede sul posto, poi la figura del piano se è diversa.
+const tagText = ({ tags = [], proposed = [], notes = [] }) => [...tags, ...proposed].map(t => t.join('=')).concat(notes).join(' ');
+const CATALOG_KINDS = {
+    aspect: code => {
+        const a = ASPECTS.find(x => x.code === code);
+        // «Rosso, giallo lampeggiante»: chi guarda il segnale vede i colori, non le sigle.
+        const blinking = code.match(/\([^)]*\)/g) || [], names = { R: 'rosso', Y: 'giallo', G: 'verde' };
+        const name = a.lights.map(l => names[l] + (blinking.some(b => b.includes(l)) ? ' lampeggiante' : '')).join(', ');
+        return { name: name[0].toUpperCase() + name.slice(1), sub: `${a.text}.`, codes: `Sul piano <code>${a.plan}</code>, in OSM <code>${code}</code>`, drawings: [['ground lights', aspectIcon(a)]], open: { tab: 'segnali', name: 'aspect', value: code } };
+    },
+    symbol: id => {
+        const s = SYMBOLS.find(x => x.id === id);
+        return s ? { name: s.name, sub: `Aspetto ${[s.above && `${planCode(s.above)} se è sopra`, `${planCode(s.below)} se è sotto`].filter(Boolean).join(', ')}.`, drawings: [['plan', svg('-18 -12 36 24', drawSymbol(id))]], open: { tab: 'segnali', name: 'below', value: id } }
+            : { drawings: [['plan', svg('-23 -23 46 46', drawLamp(LAMPS.find(l => l.id === 'r-g')))]], open: { tab: 'segnali', name: 'lamp-0', value: 'r-g' } };
+    },
+    extra: id => {
+        const e = EXTRAS.find(x => x.id === id);
+        return { name: e.letter && !e.text.startsWith(e.letter) ? `${e.text}, ${e.letter}` : e.text, drawings: [['ground', svg('-20 -18 40 36', fieldExtra(id))], ['plan', svg('-28 -18 56 36', planExtra(id))]], open: { tab: 'segnali', name: 'extras', value: id }, tags: `railway:signal:main:substitute_signal=${e.value || ''}` };
+    },
+    speed: id => {
+        const s = SPEEDS.find(x => x.id === id);
+        return s ? { name: s.text, drawings: [['ground', svg('-20 -18 40 36', fieldExtra(id))]], open: { tab: 'segnali', name: 'speed', value: id }, tags: s.type }
+            : { drawings: [['ground', ['entry', 'exit'].map(role => svg('-20 -18 40 36', rolePlate(role, id))).join('')]], open: { tab: 'segnali', name: 'plate', value: `entry:${id}` } };
+    },
+    type: id => ({ name: SWITCHES.find(s => s.id === id).text, drawings: [['plan', svg('0 0 60 46', SWITCH_ICON[id])]], open: { tab: 'deviatoi', name: 'switch-type', value: id }, tags: `railway:switch=${id}` }),
+    part: id => ({
+        name: SWITCH_PARTS.find(p => p.id === id).text, drawings: [['plan', svg('-21 -18 42 36', PART_ART[id])]], open: { tab: 'deviatoi', part: id },
+        tags: tagText(buildSwitchTags({ type: 'simple', side: 'left', speed: '', electric: '', local: '', ref: '', parts: [id] }))
+    }),
+    component: (id, tab) => {
+        const c = COMPONENTS[tab].find(x => x.id === id), values = Object.fromEntries((c.fields || []).map(f => [f, FIELDS[f].options ? [FIELDS[f].options[0]].flat()[0] : '']));
+        const sign = tab === 'cartelli' || tab === 'trazione', field = FIELD_ART[id];
+        return {
+            name: c.text, sub: tab === 'trazione' && id.startsWith('etcs-') && c.group.startsWith('Trazione') ? 'Sulle linee ETCS' : '', open: { tab, id }, tags: tagText(buildComponentTags(c, values)),
+            drawings: [...(field ? [['ground', svg('0 0 100 114', field(values))]] : []), [sign ? 'ground' : 'plan', svg('0 0 100 80', componentArt(id))]]
+        };
+    }
+};
+
+function entry(group, [id, [what, example, more = {}]]) {
+    const { name, sub, codes, drawings, open, tags } = CATALOG_KINDS[group.kind](id, group.tab), el = document.createElement('article');
+    el.id = `voce-${id}`;
+    el.innerHTML = '<div class="pictures"></div><div class="body"><h3></h3><p class="hint"></p><p></p><p><b>Esempio:</b> <span></span></p></div>';
+    const [pictures, body] = el.children, [title, second, text] = body.children;
+    const boxes = drawings.map(([kind, art]) => `<div class="drawing ${kind}">${art}<small>${kind === 'plan' ? 'Sul piano' : 'Sul posto'}</small></div>`).join('');
+    if (more.photo) {
+        const figure = photo(more.photo);
+        figure.firstChild.insertAdjacentHTML('afterend', `<div class="inset ${more.photo[2] || ''}">${boxes}</div>`);
+        pictures.append(figure);
+    } else pictures.innerHTML = `<div class="drawings">${boxes}</div>`;
+    title.textContent = more.title || name;
+    if (sub) second.textContent = sub; else second.remove();
+    text.textContent = what;
+    if (codes) text.insertAdjacentHTML('beforebegin', `<p class="hint">${codes}</p>`);
+    body.querySelector('span').textContent = example;
+    if (more.card) {
+        const p = document.createElement('p');
+        p.append(Object.assign(document.createElement('a'), { href: `#riconoscere/${more.card}`, textContent: 'Come riconoscerlo sul posto' }));
+        body.append(p);
+    }
+    body.append(openButton(open));
+    return searchable(el, tags, more.words, group.kind === 'component' ? COMPONENTS[group.tab].find(c => c.id === id).group : group.title, group.kind === 'aspect' ? 'luci aspetto semaforo' : '');
 }
 
 function renderRecognize() {
@@ -326,33 +405,91 @@ function renderRecognize() {
         dd.textContent = answer;
         return [dt, dd];
     }));
-    $('cards').replaceChildren(...RECOGNIZE.map(group => {
-        const section = document.createElement('section');
-        section.innerHTML = '<h2></h2><div class="cards"></div>';
-        section.firstChild.textContent = group.title;
-        section.lastChild.append(...group.items.map(card));
-        return section;
+    const section = (title, className, items) => {
+        const el = document.createElement('section');
+        el.innerHTML = `<h2></h2><div class="cards ${className}"></div>`;
+        el.firstChild.textContent = title;
+        el.lastChild.append(...items);
+        return el;
+    };
+    $('cards').replaceChildren(...RECOGNIZE.map(group => section(group.title, '', group.items.map(card))));
+    $('catalog').replaceChildren(...CATALOG.map(group => section(group.title, 'small', Object.entries(group.items).map(item => entry(group, item)))));
+    const parts = [...document.querySelectorAll('#cards > section, #catalog > section')];
+    $('jumps').replaceChildren(...parts.map(part => {
+        const button = Object.assign(document.createElement('button'), { type: 'button', textContent: part.firstChild.textContent });
+        button.addEventListener('click', () => part.scrollIntoView());
+        return button;
     }));
+    search();
+}
+
+// Lascia solo le voci che hanno tutte le parole cercate. Prima quelle che le hanno nel titolo, insieme al loro gruppo.
+function search() {
+    const words = searchWords($('search').value);
+    let found = 0;
+    for (const part of document.querySelectorAll('#cards > section, #catalog > section')) {
+        const items = [...part.querySelectorAll('article')];
+        for (const el of items) {
+            el.hidden = !matches(el.dataset.search, words);
+            el.style.order = words.length && !el.hidden && matches(plainText(el.querySelector('h3').textContent), words) ? -1 : '';
+        }
+        const shown = items.filter(el => !el.hidden).length;
+        part.style.order = !words.length ? '' : items.some(el => el.style.order) ? 1 : 2;
+        part.hidden = !shown;
+        found += shown;
+    }
+    document.querySelectorAll('[data-browse]').forEach(el => { el.hidden = !!words.length; });
+    $('search-clear').hidden = !$('search').value;
+    $('panel-riconoscere').classList.toggle('searching', !!words.length);
+    $('found').textContent = !words.length ? '' : found === 0 ? 'Niente con queste parole. Prova con un colore, una forma o la scritta sul cartello.' : found === 1 ? '1 risultato' : `${found} risultati`;
+}
+
+// Un segnale che può mostrare quell'aspetto, senza le altre scelte sulle luci.
+function openSignal({ name, value }) {
+    const source = name === 'aspect' ? signalFor(value) : name === 'below' ? signalFor(SYMBOLS.find(s => s.id === value).below)
+        : name === 'lamp-0' ? { lamps: [value], above: [], below: [] } : null;
+    if (source) {
+        state.count = source.lamps.length;
+        source.lamps.forEach((id, i) => { state.lamps[i] = id; });
+        Object.assign(state, { above: source.above, below: source.below, shown: name === 'aspect' ? value : '' });
+    } else {
+        // Un avviso non ha lettere, tabelle e rappel: il segnale torna di 1ª categoria.
+        state.category = $('category').value = 'main';
+        if (name === 'extras' && !state.extras.includes(value)) state.extras.push(value);
+        if (name === 'speed') state.speed = value;
+        if (name === 'plate') [$('role').value, state.position] = value.split(':');
+    }
+    renderCount();
+    renderLamps();
+    renderSymbols();
+    renderExtras();
+    renderPlates();
 }
 
 // Sceglie la figura nella sua scheda, senza togliere le altre già scelte che possono stare insieme.
-function openInGenerator({ tab, part, id, set = {} }) {
-    if (part) {
+function openInGenerator({ tab, part, id, set = {}, name, value }) {
+    if (tab === 'segnali') {
+        openSignal({ name, value });
+    } else if (name === 'switch-type') {
+        state.switchType = value;
+        renderSwitch();
+    } else if (part) {
         if (!state.parts.includes(part)) state.parts = pickPart(state.parts, part, true, SWITCH_PARTS.find(p => p.id === part).one);
         renderSwitch();
     } else {
         state.component[tab] = id;
         renderComponents(tab);
-        for (const [name, value] of Object.entries(set)) {
-            const field = $(`${tab}-fields`).querySelector(`[name="${name}"]`);
-            if (field.type === 'checkbox') field.checked = value; else field.value = value;
+        for (const [key, content] of Object.entries(set)) {
+            const field = $(`${tab}-fields`).querySelector(`[name="${key}"]`);
+            if (field.type === 'checkbox') field.checked = content; else field.value = content;
         }
     }
     history.pushState(null, '', `#${tab}`);
     showTab(tab);
-    const input = $(`panel-${tab}`).querySelector(`input[value="${part || id}"]`);
-    input.closest('.tile').scrollIntoView({ block: 'center' });
-    input.focus({ preventScroll: true });
+    const chosen = name === 'aspect' ? $('aspects').querySelector('[aria-pressed=true]')
+        : $(`panel-${tab}`).querySelector(name ? `[name="${name}"][value="${value}"]` : `[name^="${part ? 'parts' : 'component-'}"][value="${part || id}"]`);
+    (chosen.closest('.tile') || chosen).scrollIntoView({ block: 'center' });
+    chosen.focus({ preventScroll: true });
 }
 
 function update() {
@@ -415,7 +552,11 @@ function showTab(id) {
 function showHash() {
     const [name, item] = location.hash.slice(1).split('/');
     showTab((tabs.find(t => t.dataset.tab === name) || tabs[0]).dataset.tab);
-    if (item) $(`card-${item}`)?.scrollIntoView();
+    const target = item && ($(`card-${item}`) || $(`voce-${item}`));
+    if (!target) return;
+    // Una scheda nascosta dalla ricerca torna visibile.
+    if (target.hidden) { $('search').value = ''; search(); }
+    target.scrollIntoView();
 }
 
 // ---- Avvio ----
@@ -522,6 +663,13 @@ for (const tab of tabs) {
     });
 }
 addEventListener('hashchange', showHash);
+$('search').addEventListener('input', event => {
+    event.stopPropagation();
+    search();
+    // Le voci trovate cominciano subito sotto la casella, anche se si era più in basso.
+    if ($('panel-riconoscere').getBoundingClientRect().top < 0) $('panel-riconoscere').scrollIntoView();
+});
+$('search-clear').addEventListener('click', () => { $('search').value = ''; search(); $('search').focus(); });
 
 renderAll();
 showHash();
