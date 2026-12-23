@@ -137,6 +137,13 @@ function buildTags(o) {
     return tags;
 }
 
+// Aggiunge o toglie una figura. Tra quelle che si escludono resta solo l'ultima scelta; un id vuoto le toglie tutte.
+function pickPart(parts, id, checked, one) {
+    const alone = new Set(SWITCH_PARTS.filter(p => one && p.one === one).map(p => p.id));
+    const rest = parts.filter(x => x !== id && !alone.has(x));
+    return checked && id ? [...rest, id] : rest;
+}
+
 function buildSwitchTags(o) {
     const type = SWITCHES.find(s => s.id === o.type), tags = [['railway', 'switch']], notes = [];
     const add = (k, v) => { if (v) tags.push([k, v]); };
@@ -159,6 +166,7 @@ function buildSwitchTags(o) {
     if (trail) proposed.push(['railway:switch:trailable', trail]);
     proposed.push(...optional('railway:switch:lock:ref', chosen.some(p => p.key) && CLEAN.text(o.keys)));
     for (const p of chosen) if (p.note) notes.push(p.note);
+    if (chosen.some(p => p.one === 'dcf') && !o.parts.includes('sid')) notes.push('Un deviatoio con il DCF ha anche l\'indicatore luminoso (SID): controlla se è sul piano.');
     return { tags, proposed, notes };
 }
 
@@ -227,4 +235,4 @@ function buildGuessTags(o, { aspects, states }) {
     return tags;
 }
 
-if (typeof module !== 'undefined') module.exports = { guessAspects, buildGuessTags, lampsFor, generateStates, suggestCategory, checkCategory, buildTags, buildSwitchTags, buildComponentTags };
+if (typeof module !== 'undefined') module.exports = { guessAspects, buildGuessTags, lampsFor, generateStates, suggestCategory, checkCategory, buildTags, pickPart, buildSwitchTags, buildComponentTags };

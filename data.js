@@ -149,30 +149,34 @@ const SWITCHES = [
 // trail dice se il deviatoio è tallonabile; node è il segnale da mettere su un nodo a parte; hand vale se non c'è una manovra elettrica.
 // key: fermadeviatoio a chiave, con il numero delle chiavi accanto.
 const LOCKABLE = [['railway:local_operated:lockable', 'yes']];
-const keyLocks = ['', '-right'].flatMap(rail => ['', '-control'].flatMap(control => ['', '-notrail'].map(trail => ({
-    id: `lock-key${rail}${control}${trail}`, key: true, tags: LOCKABLE, trail: trail ? 'no' : 'yes', proposed: [['railway:switch:lock', 'key']], group: 'Fermadeviatoi a chiave',
-    text: `Sulla rotaia di ${rail ? 'destra' : 'sinistra'}, ${trail ? 'non tallonabile' : 'tallonabile'}${control ? ', con controllo elettrico' : ''}`
+const RAILS = { '': 'sulla rotaia di sinistra', '-right': 'sulla rotaia di destra', '-both': 'uno per rotaia' };
+const keyLocks = Object.keys(RAILS).flatMap(rail => ['', '-control'].flatMap(control => ['', '-notrail'].map(trail => ({
+    id: `lock-key${rail}${control}${trail}`, key: true, tags: LOCKABLE, trail: trail ? 'no' : 'yes', proposed: [['railway:switch:lock', 'key']], group: 'Fermadeviatoi', one: 'lock',
+    text: `A chiave, ${RAILS[rail]}, ${trail ? 'non tallonabile' : 'tallonabile'}${control ? ', con controllo elettrico' : ''}`
 }))));
+// Le figure con lo stesso one si escludono: se ne sceglie una sola, oppure nessuna.
+const SWITCH_NONE = { drive: 'Nessuna manovra elettrica', lock: 'Nessun fermadeviatoio', dcf: 'Nessun DCF', signal: 'Nessun segnale' };
 const SWITCH_PARTS = [
-    { id: 'drive-trail', group: 'Manovra', text: 'Manovra elettrica, tallonabile', electric: true, trail: 'yes' },
-    { id: 'drive-half', group: 'Manovra', text: 'Manovra elettrica, non tallonabile per i treni', electric: true, trail: 'shunting' },
-    { id: 'drive-notrail', group: 'Manovra', text: 'Manovra elettrica, non tallonabile', electric: true, trail: 'no' },
+    { id: 'drive-trail', group: 'Manovra', one: 'drive', text: 'Manovra elettrica, tallonabile', electric: true, trail: 'yes' },
+    { id: 'drive-half', group: 'Manovra', one: 'drive', text: 'Manovra elettrica, non tallonabile per i treni', electric: true, trail: 'shunting' },
+    { id: 'drive-notrail', group: 'Manovra', one: 'drive', text: 'Manovra elettrica, non tallonabile', electric: true, trail: 'no' },
     { id: 'lever', group: 'Manovra', text: 'Leva per la manovra a mano', hand: true },
     ...keyLocks,
-    { id: 'lock-electric-normal', group: 'Fermadeviatoi elettrici e controlli', text: 'Fermadeviatoio elettrico, posizione normale, tallonabile', trail: 'yes', proposed: [['railway:switch:lock', 'electric']] },
-    { id: 'lock-electric-normal-notrail', group: 'Fermadeviatoi elettrici e controlli', text: 'Fermadeviatoio elettrico, posizione normale, intallonabile', trail: 'no', proposed: [['railway:switch:lock', 'electric']] },
-    { id: 'lock-electric', group: 'Fermadeviatoi elettrici e controlli', text: 'Fermadeviatoio elettrico, due posizioni, tallonabile', trail: 'yes', proposed: [['railway:switch:lock', 'electric']] },
-    { id: 'lock-electric-notrail', group: 'Fermadeviatoi elettrici e controlli', text: 'Fermadeviatoio elettrico, due posizioni, intallonabile', trail: 'no', proposed: [['railway:switch:lock', 'electric']] },
-    { id: 'lock-external', group: 'Fermadeviatoi elettrici e controlli', text: 'Fermadeviatoio esterno alla manovra elettrica', proposed: [['railway:switch:lock', 'external']] },
-    { id: 'control', group: 'Fermadeviatoi elettrici e controlli', text: 'Controllo punte aghi', proposed: [['railway:switch:position_detection', 'yes']] },
-    { id: 'control-trail', group: 'Fermadeviatoi elettrici e controlli', text: 'Controllo di tallonamento', proposed: [['railway:switch:trailing_detection', 'yes']] },
-    { id: 'dcf', group: 'Fermadeviatoi elettrici e controlli', text: 'Dispositivo contatto funghi (DCF)', proposed: [['railway:switch:position_detection', 'yes']] },
-    { id: 'disc-info', group: 'Segnali da deviatoio', text: 'Dischetto indicativo', node: ['switch', 'sign'] },
-    { id: 'disc-stop', group: 'Segnali da deviatoio', text: 'Dischetto imperativo', node: ['switch', 'sign'] },
-    { id: 'trail', group: 'Segnali da deviatoio', text: 'Indicatore, tallonabile', trail: 'yes', node: ['switch', 'sign'] },
-    { id: 'notrail', group: 'Segnali da deviatoio', text: 'Indicatore, intallonabile', trail: 'no', node: ['switch', 'sign'] },
-    { id: 'indicator', group: 'Segnali da deviatoio', text: 'Indicatore, inglese doppio', node: ['switch', 'sign'] },
-    { id: 'sid', group: 'Segnali da deviatoio', text: 'Indicatore luminoso SID TM32', node: ['switch', 'light'] },
+    { id: 'lock-electric-normal', group: 'Fermadeviatoi', one: 'lock', text: 'Fermadeviatoio elettrico, posizione normale, tallonabile', trail: 'yes', proposed: [['railway:switch:lock', 'electric']] },
+    { id: 'lock-electric-normal-notrail', group: 'Fermadeviatoi', one: 'lock', text: 'Fermadeviatoio elettrico, posizione normale, intallonabile', trail: 'no', proposed: [['railway:switch:lock', 'electric']] },
+    { id: 'lock-electric', group: 'Fermadeviatoi', one: 'lock', text: 'Fermadeviatoio elettrico, due posizioni, tallonabile', trail: 'yes', proposed: [['railway:switch:lock', 'electric']] },
+    { id: 'lock-electric-notrail', group: 'Fermadeviatoi', one: 'lock', text: 'Fermadeviatoio elettrico, due posizioni, intallonabile', trail: 'no', proposed: [['railway:switch:lock', 'electric']] },
+    { id: 'lock-external', group: 'Fermadeviatoi', one: 'lock', text: 'Fermadeviatoio esterno alla manovra elettrica', proposed: [['railway:switch:lock', 'external']] },
+    { id: 'control', group: 'Controlli', text: 'Controllo punte aghi', proposed: [['railway:switch:position_detection', 'yes']] },
+    { id: 'control-trail', group: 'Controlli', text: 'Controllo di tallonamento', proposed: [['railway:switch:trailing_detection', 'yes']] },
+    { id: 'dcf', group: 'Dispositivo contatto funghi (DCF)', one: 'dcf', text: 'DCF con scatole di controllo aghi', proposed: [['railway:switch:position_detection', 'yes']] },
+    { id: 'dcf-rpa', group: 'Dispositivo contatto funghi (DCF)', one: 'dcf', text: 'DCF con rilevatore di posizione aghi', proposed: [['railway:switch:position_detection', 'yes']] },
+    { id: 'disc-info', group: 'Segnali da deviatoio', one: 'signal', text: 'Dischetto indicativo', node: ['switch', 'sign'] },
+    { id: 'disc-stop', group: 'Segnali da deviatoio', one: 'signal', text: 'Dischetto imperativo', node: ['switch', 'sign'] },
+    { id: 'trail', group: 'Segnali da deviatoio', one: 'signal', text: 'Indicatore, tallonabile', trail: 'yes', node: ['switch', 'sign'] },
+    { id: 'notrail', group: 'Segnali da deviatoio', one: 'signal', text: 'Indicatore, intallonabile', trail: 'no', node: ['switch', 'sign'] },
+    { id: 'indicator', group: 'Segnali da deviatoio', one: 'signal', text: 'Indicatore, inglese doppio', node: ['switch', 'sign'] },
+    { id: 'sid', group: 'Segnali da deviatoio', one: 'signal', text: 'Indicatore luminoso (SID), intallonabile', trail: 'no', node: ['switch', 'light'] },
     { id: 'heavy', group: 'Armamento, riscaldamento e limiti', text: 'Armamento pesante', note: 'Proposta per l\'armamento pesante: railway:rail_weight sulla way, con il peso della rotaia in kg/m, se lo conosci.' },
     { id: 'heating', group: 'Armamento, riscaldamento e limiti', text: 'Riscaldamento', tags: [['railway:switch:heated', 'yes']] },
     { id: 'limit', group: 'Armamento, riscaldamento e limiti', text: 'Traversa limite', node: ['fouling_point', 'sign'] },
@@ -447,4 +451,4 @@ const COMPONENTS = {
     ]
 };
 
-if (typeof module !== 'undefined') module.exports = { LAMPS, ASPECTS, SYMBOLS, CATEGORIES, EXTRAS, SPEEDS, PLATES, PLATE_ROLES, EXAMPLES, SWITCHES, SWITCH_PARTS, FIELDS, COMPONENTS, NOTICE, GUIDE_ROWS, GUIDE_KINDS, GUIDE_EXAMPLES, generic, optional };
+if (typeof module !== 'undefined') module.exports = { LAMPS, ASPECTS, SYMBOLS, CATEGORIES, EXTRAS, SPEEDS, PLATES, PLATE_ROLES, EXAMPLES, SWITCHES, SWITCH_PARTS, SWITCH_NONE, FIELDS, COMPONENTS, NOTICE, GUIDE_ROWS, GUIDE_KINDS, GUIDE_EXAMPLES, generic, optional };
