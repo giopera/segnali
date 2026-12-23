@@ -10,7 +10,7 @@
 // Tema scelto con il pulsante, condiviso da tutti i siti *.giope.re. Senza cookie vale quello del sistema.
 { const t = /(?:^|; )giope_theme=(light|dark)/.exec(document.cookie); if (t) document.documentElement.dataset.theme = t[1]; }
 </script>
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
 <header>
@@ -26,6 +26,7 @@
   <button type="button" role="tab" data-tab="cartelli" aria-controls="panel-cartelli">Cartelli</button>
   <button type="button" role="tab" data-tab="trazione" aria-controls="panel-trazione">ETCS e trazione</button>
   <button type="button" role="tab" data-tab="guida" aria-controls="panel-guida">Guida agli aspetti</button>
+  <button type="button" role="tab" data-tab="riconoscere" aria-controls="panel-riconoscere">Riconoscere sul posto</button>
 </div>
 <main>
 <form id="form" autocomplete="off">
@@ -235,6 +236,26 @@
     </ul>
   </section>
 </div>
+
+<div id="panel-riconoscere" role="tabpanel" aria-label="Riconoscere sul posto" hidden>
+  <section>
+    <h2>Che cos'è quell'apparecchio?</h2>
+    <p>Come sono fatti gli apparecchi più comuni, che cosa vogliono dire e con che cosa si confondono. Guardali dal marciapiede, dalla strada o in una foto: non entrare mai nell'area della ferrovia.</p>
+    <h3>Casi dubbi</h3>
+    <dl id="doubts"></dl>
+  </section>
+  <div id="cards"></div>
+  <section>
+    <h2>Fonti della scheda</h2>
+    <ul>
+      <li>RFI, Istruzione per il Servizio dei Deviatori, articoli 9 e 11, allegati 8 e 9: casse di manovra, fascia rossa, chiavi</li>
+      <li>RFI, <a href="https://www.cifi.it/UplDocumenti/Trieste21092021/3-Cher.pdf">presentazione sul DCF</a>, e segnalifs.it, <a href="https://www.segnalifs.it/sfi/it/sa/2017_deviatoi.htm">segnali dei deviatoi</a></li>
+      <li>La segnaletica ferroviaria italiana, capitoli 19 e 20: indicatori, luce blu, picchetti</li>
+      <li>RFI, <a href="https://www.rfi.it/it/Sicurezza-e-tecnologie/tecnologie/ccs/passaggi-a-livello.html">passaggi a livello</a>, e GCF, <a href="https://www.generalecostruzioniferroviarie.com/en/business-units/signalling/pai-pl-lcp-system">PAI-PL con il radar</a></li>
+    </ul>
+    <p class="hint">Le foto sono di Wikimedia Commons, ritagliate e ridotte: autore e licenza sono sotto ognuna. I disegni sono nostri, semplificati e non in scala.</p>
+  </section>
+</div>
 </form>
 
 <aside id="result" aria-label="Risultato">
@@ -271,11 +292,12 @@
   <p>Sui piani schematici G è il giallo e V il verde. In OSM Y è il giallo e G il verde. Le parentesi indicano le luci lampeggianti: <code>(Y-G)</code> insieme, <code>(Y)-(G)</code> alternate.</p>
   <p>Fonti: <a href="https://www.segnalifs.it/sfi/it/ac/N_schematici.htm">I piani schematici</a> su segnalifs.it e <a href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Signals_in_Italy">Signals in Italy</a>, <a href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Signs_in_Italy">Signs in Italy</a> e <a href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Tagging">OpenRailwayMap/Tagging</a> sul wiki di OpenStreetMap. Le icone di <a href="https://github.com/hiddewie/OpenRailwayMap-vector">OpenRailwayMap-vector</a> sono un riferimento per i cartelli, insieme alle figure del Regolamento sui Segnali. Figure dei piani: Istruzione per il Servizio dei Deviatori (ISD) di RFI, allegato 4, e per il DCF la <a href="https://www.cifi.it/UplDocumenti/Trieste21092021/3-Cher.pdf">presentazione di RFI per il CIFI</a>. Codice su <a href="https://github.com/giopera/segnali">GitHub</a>.</p>
 </footer>
-<script src="data.js?v=12"></script>
-<script src="figures.js?v=12"></script>
-<script src="signs.js?v=12"></script>
-<script src="logic.js?v=12"></script>
-<script src="script.js?v=12"></script>
+<script src="data.js?v=13"></script>
+<script src="figures.js?v=13"></script>
+<script src="signs.js?v=13"></script>
+<script src="riconoscere.js?v=13"></script>
+<script src="logic.js?v=13"></script>
+<script src="script.js?v=13"></script>
 <script>
 {
   const root = document.documentElement, btn = document.getElementById("theme");

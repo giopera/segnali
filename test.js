@@ -1,6 +1,7 @@
 // node --test test.js
 const test = require('node:test'), assert = require('node:assert');
 const { SWITCH_PARTS, SWITCH_NONE, EXAMPLES, ASPECTS, SYMBOLS, COMPONENTS, FIELDS, EXTRAS, GUIDE_ROWS } = require('./data.js');
+const { PHOTOS, DOUBTS, RECOGNIZE } = require('./riconoscere.js');
 const { generateStates, suggestCategory, checkCategory, buildTags, pickPart, buildSwitchTags, buildComponentTags, guessAspects, buildGuessTags } = require('./logic.js');
 const states = (lamps, above = [], below = []) => generateStates({ lamps, above, below }).states;
 const planCodes = e => generateStates(e).aspects.map(a => a.plan).sort();
@@ -246,4 +247,34 @@ test('manovra elettrica, fermadeviatoio e segnale si escludono, leva e controlli
     assert.match(buildSwitchTags({ ...o, parts: [...o.parts, 'sid'] }).notes.join(), /^Su un nodo a parte.*railway:signal:switch:form=light/);
     for (const one of Object.keys(SWITCH_NONE)) assert.equal(new Set(SWITCH_PARTS.filter(p => p.one === one).map(p => p.group)).size, 1);
     assert.ok(SWITCH_PARTS.every(p => !p.one || SWITCH_NONE[p.one]));
+});
+test('le schede per riconoscere gli apparecchi sono complete', () => {
+    const fs = require('node:fs'), items = RECOGNIZE.flatMap(g => g.items), ids = items.map(i => i.id);
+    assert.equal(new Set(ids).size, ids.length);
+    for (const i of items) {
+        assert.ok(i.title && i.look && i.means && i.confuse && (i.photos || i.art) && (i.tags || i.proposed), i.id);
+        for (const tag of [...i.tags || [], ...i.proposed || []]) assert.match(tag, /^[a-z:_]+=\S.*$/);
+    }
+    for (const [, , id] of DOUBTS) assert.ok(ids.includes(id), id);
+    // Ogni foto usata esiste e ha autore e licenza; nessun file resta senza una scheda.
+    const used = new Set(items.flatMap(i => (i.photos || []).map(([id]) => id)));
+    assert.deepEqual([...used].sort(), Object.keys(PHOTOS).sort());
+    assert.deepEqual(fs.readdirSync(`${__dirname}/img`).sort(), [...used].map(id => `${id}.webp`).sort());
+    for (const [file, author, licence] of Object.values(PHOTOS)) assert.ok(/\.jpg$/.test(file) && author && /^by(-sa)?\/\d\.\d(\/jp)?$/.test(licence), file);
+});
+test('i tag delle schede sono quelli del generatore', () => {
+    const switchBase = { type: 'simple', side: 'left', speed: '', electric: '', local: '', ref: '' };
+    for (const { id, open, tags = [], proposed = [] } of RECOGNIZE.flatMap(g => g.items)) {
+        if (!open) continue;
+        const component = open.id && COMPONENTS[open.tab].find(c => c.id === open.id);
+        const made = open.part ? buildSwitchTags({ ...switchBase, parts: [open.part] })
+            : buildComponentTags(component, { ...Object.fromEntries(component.fields.map(f => [f, ''])), ...(open.check && { [open.check]: true }) });
+        // I tag del nodo a parte sono scritti nelle note. Il valore delle barriere e i campi dipendono da quello che si vede.
+        const all = [...made.tags, ...made.proposed].map(t => t.join('=')).join('\n') + made.notes.join('\n');
+        for (const tag of [...tags, ...proposed]) {
+            if (/^(crossing:barrier|railway:position:exact|emergency:phone)=/.test(tag)) assert.ok(component.fields.length, id);
+            else assert.ok(all.includes(tag), `${id}: ${tag}`);
+        }
+        assert.ok(proposed.every(tag => !made.tags.some(t => t.join('=') === tag)), id);
+    }
 });
