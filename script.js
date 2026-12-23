@@ -266,6 +266,19 @@ function photo([id, caption]) {
     return figure;
 }
 
+const tagItems = ({ tags = [], proposed = [] }) => [...tags, ...proposed].map(tag => {
+    const li = document.createElement('li');
+    li.innerHTML = `<code></code>${proposed.includes(tag) ? ' <em>proposta</em>' : ''}`;
+    li.firstChild.textContent = tag;
+    return li;
+});
+
+function openButton(open) {
+    const button = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Apri nel generatore' });
+    button.addEventListener('click', () => openInGenerator(open));
+    return button;
+}
+
 function card(item) {
     const el = document.createElement('article');
     el.id = `card-${item.id}`;
@@ -282,25 +295,27 @@ function card(item) {
     look.textContent = item.look;
     means.textContent = item.means;
     confuse.textContent = item.confuse;
-    for (const [list, proposed] of [[item.tags, false], [item.proposed, true]]) {
-        tags.append(...(list || []).map(tag => {
-            const li = document.createElement('li');
-            li.innerHTML = `<code></code>${proposed ? ' <em>proposta</em>' : ''}`;
-            li.firstChild.textContent = tag;
-            return li;
-        }));
+    if (item.extra) text.append(...['dt', 'dd'].map((name, i) => Object.assign(document.createElement(name), { textContent: item.extra[i] })));
+    tags.append(...tagItems(item));
+    for (const variant of item.variants || []) {
+        const box = document.createElement('section');
+        box.className = 'variant';
+        box.innerHTML = `<div class="drawing">${svg('-13 6 26 78', POST_ART[variant.art]())}</div><div><h4></h4><p></p><ul class="tag-list"></ul></div>`;
+        const [name, meaning, list] = box.lastChild.children;
+        name.textContent = variant.title;
+        meaning.textContent = variant.means;
+        list.append(...tagItems(variant));
+        if (variant.open) box.lastChild.append(openButton(variant.open));
+        el.append(box);
     }
+    if (!tags.children.length) tags.remove();
     if (item.note) el.append(Object.assign(document.createElement('p'), { className: 'hint', textContent: item.note }));
     if (item.source) {
         const p = document.createElement('p');
         p.append(Object.assign(document.createElement('a'), { textContent: item.source[0], href: item.source[1] }));
         el.append(p);
     }
-    if (item.open) {
-        const button = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Apri nel generatore' });
-        button.addEventListener('click', () => openInGenerator(item.open));
-        el.append(button);
-    }
+    if (item.open) el.append(openButton(item.open));
     return el;
 }
 
@@ -321,14 +336,17 @@ function renderRecognize() {
 }
 
 // Sceglie la figura nella sua scheda, senza togliere le altre già scelte che possono stare insieme.
-function openInGenerator({ tab, part, id, check }) {
+function openInGenerator({ tab, part, id, set = {} }) {
     if (part) {
         if (!state.parts.includes(part)) state.parts = pickPart(state.parts, part, true, SWITCH_PARTS.find(p => p.id === part).one);
         renderSwitch();
     } else {
         state.component[tab] = id;
         renderComponents(tab);
-        if (check) $(`${tab}-fields`).querySelector(`[name="${check}"]`).checked = true;
+        for (const [name, value] of Object.entries(set)) {
+            const field = $(`${tab}-fields`).querySelector(`[name="${name}"]`);
+            if (field.type === 'checkbox') field.checked = value; else field.value = value;
+        }
     }
     history.pushState(null, '', `#${tab}`);
     showTab(tab);

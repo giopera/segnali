@@ -34,7 +34,7 @@ const DOUBTS = [
     ['Una telecamera al passaggio a livello', 'Da sola non basta per dire PAI-PL né per dire che un operatore controlla: cerca il sensore e i paletti con il triangolo di metallo.', 'pai-pl']
 ];
 
-// open: dove si trova nel generatore. artFirst: il disegno prima delle foto. I tag proposti non sono documentati dal wiki.
+// open: dove si trova nel generatore, set: i campi da riempire. variants: casi con tag diversi nella stessa scheda. artFirst: il disegno prima delle foto. I tag proposti non sono documentati dal wiki.
 const RECOGNIZE = [
     { title: 'Sul deviatoio', items: [
         { id: 'motore', title: 'Cassa di manovra, il motore', photos: [['cassa', 'La cassa grande muove gli aghi. A sinistra la cassetta dei cavi e l\'indicatore.']],
@@ -102,11 +102,22 @@ const RECOGNIZE = [
             proposed: ['railway=key_switch'], open: { tab: 'impianti', id: 'keybox' } }
     ] },
     { title: 'Paletti e apparecchi sul binario', items: [
-        { id: 'picchetti', title: 'Picchetti colorati', photos: [['picchetto-giunto', 'Testa a scalpello, con una faccia rossa'], ['picchetto-limite', 'Rosso, bianco e grigio, vicino a uno scambio']], art: 'posts', caption: 'Le forme e i colori',
-            look: 'Paletti alti poche decine di centimetri, di fianco al binario.',
-            means: 'Giallo e rosso con la testa a scalpello: giunto isolante, con il rosso dalla parte del binario isolato. Azzurro, rosso e grigio: contaassi. Azzurro e grigio: pedali che comandano un passaggio a livello automatico. Rosso, bianco e grigio: limite da rispettare vicino a uno scambio telecomandato. Strisce bianche e nere con la punta: limite delle manovre.',
-            confuse: 'Il paletto segnala l\'apparecchio: il tag del giunto o del contaassi va sul nodo del binario, non sul paletto.',
-            tags: ['railway=vacancy_detection', 'railway:vacancy_detection=insulated_rail_joint'], open: { tab: 'impianti', id: 'joint-one' } },
+        { id: 'picchetti', title: 'Picchetti colorati', photos: [['picchetto-giunto', 'Testa a scalpello, con una faccia rossa'], ['picchetto-limite', 'Rosso, bianco e grigio, vicino a uno scambio']],
+            look: 'Paletti alti poche decine di centimetri, di fianco al binario. La forma della testa e i colori dicono che cosa segnalano.',
+            means: 'I primi tre indicano un apparecchio sul binario. Gli ultimi due sono punti di riferimento per chi muove i treni.',
+            confuse: 'Per i primi tre il tag va sull\'apparecchio, cioè sul nodo del binario. Per gli ultimi due va sul punto del binario accanto al paletto.',
+            variants: [
+                { art: 'joint', title: 'Giallo e rosso, a scalpello', means: 'Giunto isolante. Il rosso è dalla parte della rotaia isolata.',
+                    tags: ['railway=vacancy_detection', 'railway:vacancy_detection=insulated_rail_joint'], open: { tab: 'impianti', id: 'joint-one' } },
+                { art: 'axles', title: 'Azzurro, rosso e grigio', means: 'Contaassi: conta le ruote che entrano ed escono da un tratto.',
+                    tags: ['railway=vacancy_detection', 'railway:vacancy_detection=axle_counter'] },
+                { art: 'crossing', title: 'Azzurro e grigio', means: 'Pedali che comandano un passaggio a livello automatico.',
+                    proposed: ['railway=vacancy_detection', 'railway:vacancy_detection=treadle'], open: { tab: 'impianti', id: 'pedal' } },
+                { art: 'lock', title: 'Rosso, bianco e grigio', means: 'Vicino a uno scambio telecomandato: la locomotiva ci porta oltre il primo asse, senza arrivare agli aghi, quando lo scambio va controllato o mosso a mano.',
+                    proposed: ['railway=signal', 'railway:signal:stop=yes', 'railway:signal:stop:form=sign', 'railway:signal:stop:type=switch_lock'] },
+                { art: 'shunting', title: 'Strisce bianche e nere, a punta', means: 'Limite delle manovre in stazione.',
+                    tags: ['railway=signal', 'railway:signal:shunting=IT:PLIM', 'railway:signal:shunting:form=sign'], open: { tab: 'manovra', id: 'stake' } }
+            ] },
         { id: 'traversa-limite', title: 'Traversa limite', photos: [['traversa', 'Le traverse bianche tra i binari che si uniscono']],
             look: 'Una traversa bianca appoggiata tra due binari che si avvicinano.',
             means: 'Un veicolo fermo oltre la traversa, verso lo scambio, può essere urtato da chi passa sull\'altro binario.',
@@ -117,11 +128,13 @@ const RECOGNIZE = [
             means: 'Divide due circuiti di binario, che sentono dove si trova un treno.',
             confuse: 'Un giunto normale ha le stesse piastre ma nessun isolante, e spesso un cavetto che collega le due rotaie.',
             tags: ['railway=vacancy_detection', 'railway:vacancy_detection=insulated_rail_joint'], open: { tab: 'impianti', id: 'joint-one' } },
-        { id: 'boa', title: 'Boa SCMT', photos: [['boa', 'Una boa fissata alla traversa']],
-            look: 'Una placca piatta, gialla o chiara, al centro di una traversa. Di solito sono due, a pochi metri una dall\'altra.',
-            means: 'Trasmette dati al treno che passa sopra, per controllarne la velocità.',
+        { id: 'boa', title: 'Boe SCMT, una o due', photos: [['boa', 'Una boa fissata alla traversa']], art: 'balises', caption: 'Schema: una coppia accanto al suo segnale. Quella con il cavo è commutata.',
+            look: 'Una placca piatta, gialla o chiara, al centro di una traversa. Di solito sono due, a circa 3 metri una dall\'altra: insieme formano un punto informativo (PI).',
+            means: 'Trasmette dati al treno che passa sopra, per controllarne la velocità. Quella con il cavo (commutata) cambia con il segnale, quella senza cavo (fissa) dice sempre la stessa cosa.',
             confuse: 'Non ha aste né parti che si muovono, a differenza del DCF. Una linea con le boe può avere SCMT o ETCS: la boa da sola non lo dice.',
-            tags: ['railway:scmt=yes'], proposed: ['railway=balise'], note: 'railway:scmt va sulla way del binario, railway=balise su un nodo del binario.' },
+            extra: ['Per quale verso valgono', 'Dalle placche non si vede: il verso è nei dati che trasmettono. Lo dice il piano, con la punta del simbolo. Sul posto l\'indizio è il cavo: se la coppia è a pochi metri da un segnale, vale per i treni che vedono quel segnale. Se non sei sicuro, non scrivere il verso. Due coppie vicine sono due punti informativi, ognuno con il suo.'],
+            tags: ['railway:scmt=yes'], proposed: ['railway=balise_group', 'balise_count=2', 'railway:balise:switchable=yes', 'railway:balise:direction=forward'],
+            note: 'railway:scmt va sulla way del binario. Gli altri vanno su un solo nodo, a metà tra le due boe; forward è il verso in cui è disegnata la way, backward quello opposto.', open: { tab: 'impianti', id: 'balise', set: { baliseKind: 'switchable;fixed' } } },
         { id: 'rtb', title: 'Rilevatore di boccole calde (RTB)', photos: [['rtb', 'I sensori accanto alle rotaie e l\'armadio']],
             look: 'Piccole teste di misura accanto alle rotaie, collegate a un armadio o a un casotto a lato della linea.',
             means: 'Misura la temperatura delle boccole e dei freni mentre il treno passa, e avvisa se sono troppo calde.',
@@ -133,7 +146,7 @@ const RECOGNIZE = [
             look: 'Con il radar: una scatola grigia con due finestre scure su un paletto alto circa un metro, a lato dell\'attraversamento, e dall\'altra parte paletti sottili con un piccolo triangolo di metallo. Con il laser: una scatola su un palo. Accanto ci sono un armadio e spesso una telecamera.',
             means: 'La sigla sta per Protezione Automatica Integrativa. Quando le barriere sono chiuse controlla che sui binari non sia rimasto niente. Solo dopo il treno ha il via libera.',
             confuse: 'Con la sola televisione (TVCC) c\'è una telecamera ma nessun sensore, e chi controlla è una persona davanti a uno schermo: crossing:supervision=camera. Le telecamere del traffico o contro i vandali non c\'entrano.',
-            tags: ['crossing:supervision=automatic'], open: { tab: 'impianti', id: 'lc-electric', check: 'paipl' },
+            tags: ['crossing:supervision=automatic'], open: { tab: 'impianti', id: 'lc-electric', set: { paipl: true } },
             source: ['Foto della versione con il radar, sul sito del costruttore', 'https://www.generalecostruzioniferroviarie.com/en/business-units/signalling/pai-pl-lcp-system'] },
         { id: 'barriere', title: 'Barriere e luci stradali', photos: [['pl', 'Barriere alzate, con le luci per la strada']],
             look: 'Conta i bracci e guarda se, da chiusi, coprono tutta la strada o solo metà. Guarda se c\'è la luce rossa per le auto.',
@@ -177,6 +190,13 @@ const post = (x, outline, bands) => {
 const bands = (...colors) => colors.map((c, i) => `<rect x="-10" y="${10 + i * 70 / colors.length}" width="20" height="${70 / colors.length + .5}" fill="${c}"/>`).join('');
 const CHISEL = 'M-9 80V24L0 12 9 24V80Z', PYRAMID = 'M-9 80V22L0 12 9 22V80Z', SPIKE = 'M-9 80V34L0 10 9 34V80Z', FLAT = 'M-9 80V14H9V80Z';
 
+const POST_ART = {
+    joint: () => post(0, CHISEL, '<rect x="-10" y="10" width="10" height="70" fill="#f2c81b"/><rect y="10" width="10" height="70" fill="#d5302a"/>'),
+    axles: () => post(0, PYRAMID, bands('#58a9dc', '#d5302a', '#9aa0a3')),
+    crossing: () => post(0, PYRAMID, bands('#58a9dc', '#9aa0a3')),
+    lock: () => post(0, FLAT, bands('#d5302a', '#fff', '#9aa0a3')),
+    shunting: () => post(0, SPIKE, bands('#fff', '#141412', '#fff', '#141412', '#fff'))
+};
 const RECOGNIZE_ART = {
     sleeper: () => svg('0 0 280 170', drawTop('<path d="M31 34h18v92h-18Z" fill="#c9cdd0" stroke="#4d5256"/><path d="M40 74V96" stroke="#a2392e" stroke-width="3"/>' +
         pointer('M52 40 84 28') + label(88, 26, 'traversa di acciaio con la cassa', 'start') + label(40, 146, 'punta')), 'Scambio con la manovra dentro la prima traversa'),
@@ -199,13 +219,10 @@ const RECOGNIZE_ART = {
         '<path d="M96 134V122H172V134Z" fill="#b9b3a8"/><rect x="100" y="16" width="68" height="106" rx="3" fill="#a9afb3" stroke="#4d5256" stroke-width="1.5"/><path d="M168 18 200 28V128L168 120Z" fill="#c9cdd0" stroke="#4d5256" stroke-width="1.5"/>' +
         '<circle cx="134" cy="38" r="7" fill="#fff6c9" stroke="#141412"/><circle cx="134" cy="62" r="6" fill="#c5352b" stroke="#141412"/><circle cx="134" cy="88" r="5" fill="#141412"/><path d="M132 88H136L138 104H130Z" fill="#141412"/>' +
         pointer('M124 38H78M125 62H78M127 94H78') + label(74, 41, 'lampada', 'end') + label(74, 65, 'pulsante', 'end') + label(74, 97, 'chiave', 'end') + pointer('M186 60 214 60') + label(218, 63, 'sportello', 'start'), 'Armadietto che custodisce la chiave'),
-    posts: () => svg('0 0 340 112', [
-        [34, CHISEL, '<rect x="-10" y="10" width="10" height="70" fill="#f2c81b"/><rect y="10" width="10" height="70" fill="#d5302a"/>', 'giunto', 'isolante'],
-        [102, PYRAMID, bands('#58a9dc', '#d5302a', '#9aa0a3'), 'contaassi', ''],
-        [170, PYRAMID, bands('#58a9dc', '#9aa0a3'), 'pedali', 'del PL'],
-        [238, FLAT, bands('#d5302a', '#fff', '#9aa0a3'), 'limite,', 'telecomando'],
-        [306, SPIKE, bands('#fff', '#141412', '#fff', '#141412', '#fff'), 'limite', 'manovre']
-    ].map(([x, outline, colors, a, b]) => post(x, outline, colors) + word2(x, 95, a, b)).join('') + '<path d="M0 80H340" stroke="#8b8478" stroke-width="2"/>', 'Cinque tipi di picchetto'),
+    balises: () => svg('0 0 280 120', Array.from({ length: 13 }, (_, i) => `<path d="M${15 + 20 * i} 26h10v56h-10Z" fill="#b9b3a8"/>`).join('') +
+        '<path d="M0 36H280M0 72H280" stroke="#5b4a40" stroke-width="4"/>' + block(130, 46, 20, 16, '#efe3b8') + block(190, 46, 20, 16, '#efe3b8') +
+        '<path d="M200 62V96H232" fill="none" stroke="#141412" stroke-width="2.5"/><path d="M240 104V84" stroke="#6d7276" stroke-width="4"/>' + block(233, 80, 14, 24, '#111') + '<circle cx="240" cy="87" r="4" fill="#d5302a"/><circle cx="240" cy="97" r="4" fill="#1d8a4a"/>' +
+        '<path d="M20 54H78M68 47 80 54 68 61" fill="none" stroke="#1f66c1" stroke-width="3"/>' + label(50, 16, 'verso dei treni') + label(140, 16, 'fissa') + label(200, 16, 'commutata') + label(170, 98, '3 metri') + pointer('M140 86H200M140 83V89M200 83V89') + label(240, 116, 'segnale'), 'Due boe tra le rotaie accanto a un segnale'),
     paipl: () => svg('0 0 300 170', '<path d="M0 140H300V170H0Z" fill="#cfcac0"/><path d="M92 140H214L228 170H78Z" fill="#6b6b6b"/>' +
         '<path d="M50 140V96" stroke="#8a9094" stroke-width="7"/><path d="M36 146V138H64V146Z" fill="#b9b3a8"/><rect x="34" y="66" width="32" height="32" rx="2" fill="#aeb4b8" stroke="#4d5256"/><path d="M38 74H49V88H38ZM51 74H62V88H51Z" fill="#23272a"/>' +
         '<g stroke="#8a9094" stroke-width="3"><path d="M232 140V100M268 148V106"/></g><path d="M232 86 241 102H223ZM268 92 277 108H259Z" fill="#dfe3e5" stroke="#4d5256"/>' +

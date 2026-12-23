@@ -252,7 +252,7 @@ test('le schede per riconoscere gli apparecchi sono complete', () => {
     const fs = require('node:fs'), items = RECOGNIZE.flatMap(g => g.items), ids = items.map(i => i.id);
     assert.equal(new Set(ids).size, ids.length);
     for (const i of items) {
-        assert.ok(i.title && i.look && i.means && i.confuse && (i.photos || i.art) && (i.tags || i.proposed), i.id);
+        assert.ok(i.title && i.look && i.means && i.confuse && (i.photos || i.art) && (i.tags || i.proposed || i.variants), i.id);
         for (const tag of [...i.tags || [], ...i.proposed || []]) assert.match(tag, /^[a-z:_]+=\S.*$/);
     }
     for (const [, , id] of DOUBTS) assert.ok(ids.includes(id), id);
@@ -262,18 +262,25 @@ test('le schede per riconoscere gli apparecchi sono complete', () => {
     assert.deepEqual(fs.readdirSync(`${__dirname}/img`).sort(), [...used].map(id => `${id}.webp`).sort());
     for (const [file, author, licence] of Object.values(PHOTOS)) assert.ok(/\.jpg$/.test(file) && author && /^by(-sa)?\/\d\.\d(\/jp)?$/.test(licence), file);
 });
+test('le boe: quante sono, se una ha il cavo, per quale verso', () => {
+    const balise = COMPONENTS.impianti.find(c => c.id === 'balise');
+    const made = (baliseKind, baliseWay = '', baliseRef = '') => buildComponentTags(balise, { baliseKind, baliseWay, baliseRef });
+    assert.deepEqual(made('switchable;fixed', 'backward', 'PA').proposed, [['railway', 'balise_group'], ['balise_count', '2'], ['railway:balise:switchable', 'yes'], ['railway:balise:direction', 'backward'], ['ref', 'PA']]);
+    assert.deepEqual(made('fixed').proposed, [['railway', 'balise_group'], ['balise_count', '1'], ['railway:balise:switchable', 'no']]);
+    assert.deepEqual(made('fixed;fixed').tags, []);
+});
 test('i tag delle schede sono quelli del generatore', () => {
     const switchBase = { type: 'simple', side: 'left', speed: '', electric: '', local: '', ref: '' };
-    for (const { id, open, tags = [], proposed = [] } of RECOGNIZE.flatMap(g => g.items)) {
+    for (const { id, title, open, tags = [], proposed = [] } of RECOGNIZE.flatMap(g => g.items).flatMap(i => [i, ...i.variants || []])) {
         if (!open) continue;
         const component = open.id && COMPONENTS[open.tab].find(c => c.id === open.id);
         const made = open.part ? buildSwitchTags({ ...switchBase, parts: [open.part] })
-            : buildComponentTags(component, { ...Object.fromEntries(component.fields.map(f => [f, ''])), ...(open.check && { [open.check]: true }) });
+            : buildComponentTags(component, { ...Object.fromEntries(component.fields.map(f => [f, ''])), ...open.set });
         // I tag del nodo a parte sono scritti nelle note. Il valore delle barriere e i campi dipendono da quello che si vede.
         const all = [...made.tags, ...made.proposed].map(t => t.join('=')).join('\n') + made.notes.join('\n');
         for (const tag of [...tags, ...proposed]) {
-            if (/^(crossing:barrier|railway:position:exact|emergency:phone)=/.test(tag)) assert.ok(component.fields.length, id);
-            else assert.ok(all.includes(tag), `${id}: ${tag}`);
+            if (/^(crossing:barrier|railway:position:exact|emergency:phone|railway:scmt|railway:balise:direction)=/.test(tag)) assert.ok(component.fields.length, id);
+            else assert.ok(all.includes(tag), `${id || title}: ${tag}`);
         }
         assert.ok(proposed.every(tag => !made.tags.some(t => t.join('=') === tag)), id);
     }
