@@ -135,6 +135,8 @@ function renderFields(tab) {
 }
 
 function renderComponents(tab) {
+    // La descrizione e i campi stanno dentro un gruppo: prima di ridisegnare i gruppi tornano fuori, o sparirebbero.
+    $(`${tab}-tiles`).after($(`${tab}-info`), $(`${tab}-fields`));
     $(`${tab}-tiles`).replaceChildren(...groups(COMPONENTS[tab], c => tile({
         type: 'radio', name: `component-${tab}`, value: c.id, checked: state.component[tab] === c.id, text: c.text, art: svg('0 0 100 80', componentArt(c.id))
     })));
@@ -249,7 +251,114 @@ function guideResult() {
     };
 }
 
+// ---- Riconoscere sul posto ----
+
+function photo([id, caption]) {
+    const [file, author, licence, place] = PHOTOS[id], [name, version, country] = licence.split('/');
+    const figure = document.createElement('figure');
+    figure.innerHTML = `<img src="img/${id}.webp?v=13" loading="lazy" alt=""><figcaption><span></span> <small>Foto: <a></a>, <a></a>${place ? `. ${place}` : ''}</small></figcaption>`;
+    const [page, rights] = figure.querySelectorAll('a');
+    figure.querySelector('img').alt = figure.querySelector('span').textContent = caption;
+    page.textContent = author;
+    page.href = `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file)}`;
+    rights.textContent = `CC ${name.toUpperCase()} ${version}${country ? ` ${country}` : ''}`;
+    rights.href = `https://creativecommons.org/licenses/${licence}/`;
+    return figure;
+}
+
+const tagItems = ({ tags = [], proposed = [] }) => [...tags, ...proposed].map(tag => {
+    const li = document.createElement('li');
+    li.innerHTML = `<code></code>${proposed.includes(tag) ? ' <em>proposta</em>' : ''}`;
+    li.firstChild.textContent = tag;
+    return li;
+});
+
+function openButton(open) {
+    const button = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Apri nel generatore' });
+    button.addEventListener('click', () => openInGenerator(open));
+    return button;
+}
+
+function card(item) {
+    const el = document.createElement('article');
+    el.id = `card-${item.id}`;
+    el.innerHTML = '<h3></h3><div class="pictures"></div><p></p><dl><dt>Che cosa vuol dire</dt><dd></dd><dt>Da non confondere</dt><dd></dd></dl><ul class="tag-list"></ul>';
+    const [title, pictures, look, text, tags] = el.children, [means, confuse] = text.querySelectorAll('dd');
+    title.textContent = item.title;
+    pictures.append(...(item.photos || []).map(photo));
+    if (item.art) {
+        const figure = document.createElement('figure');
+        figure.innerHTML = `<div class="drawing">${RECOGNIZE_ART[item.art]()}</div><figcaption></figcaption>`;
+        figure.lastChild.textContent = item.caption;
+        pictures[item.artFirst ? 'prepend' : 'append'](figure);
+    }
+    look.textContent = item.look;
+    means.textContent = item.means;
+    confuse.textContent = item.confuse;
+    if (item.extra) text.append(...['dt', 'dd'].map((name, i) => Object.assign(document.createElement(name), { textContent: item.extra[i] })));
+    tags.append(...tagItems(item));
+    for (const variant of item.variants || []) {
+        const box = document.createElement('section');
+        box.className = 'variant';
+        box.innerHTML = `<div class="drawing">${svg('-13 6 26 78', POST_ART[variant.art]())}</div><div><h4></h4><p></p><ul class="tag-list"></ul></div>`;
+        const [name, meaning, list] = box.lastChild.children;
+        name.textContent = variant.title;
+        meaning.textContent = variant.means;
+        list.append(...tagItems(variant));
+        if (variant.open) box.lastChild.append(openButton(variant.open));
+        el.append(box);
+    }
+    if (!tags.children.length) tags.remove();
+    if (item.note) el.append(Object.assign(document.createElement('p'), { className: 'hint', textContent: item.note }));
+    if (item.source) {
+        const p = document.createElement('p');
+        p.append(Object.assign(document.createElement('a'), { textContent: item.source[0], href: item.source[1] }));
+        el.append(p);
+    }
+    if (item.open) el.append(openButton(item.open));
+    return el;
+}
+
+function renderRecognize() {
+    $('doubts').replaceChildren(...DOUBTS.flatMap(([seen, answer, id]) => {
+        const dt = document.createElement('dt'), dd = document.createElement('dd');
+        dt.append(Object.assign(document.createElement('a'), { textContent: seen, href: `#riconoscere/${id}` }));
+        dd.textContent = answer;
+        return [dt, dd];
+    }));
+    $('cards').replaceChildren(...RECOGNIZE.map(group => {
+        const section = document.createElement('section');
+        section.innerHTML = '<h2></h2><div class="cards"></div>';
+        section.firstChild.textContent = group.title;
+        section.lastChild.append(...group.items.map(card));
+        return section;
+    }));
+}
+
+// Sceglie la figura nella sua scheda, senza togliere le altre già scelte che possono stare insieme.
+function openInGenerator({ tab, part, id, set = {} }) {
+    if (part) {
+        if (!state.parts.includes(part)) state.parts = pickPart(state.parts, part, true, SWITCH_PARTS.find(p => p.id === part).one);
+        renderSwitch();
+    } else {
+        state.component[tab] = id;
+        renderComponents(tab);
+        for (const [name, value] of Object.entries(set)) {
+            const field = $(`${tab}-fields`).querySelector(`[name="${name}"]`);
+            if (field.type === 'checkbox') field.checked = value; else field.value = value;
+        }
+    }
+    history.pushState(null, '', `#${tab}`);
+    showTab(tab);
+    const input = $(`panel-${tab}`).querySelector(`input[value="${part || id}"]`);
+    input.closest('.tile').scrollIntoView({ block: 'center' });
+    input.focus({ preventScroll: true });
+}
+
 function update() {
+    // La scheda per riconoscere gli apparecchi non ha un risultato.
+    $('result').hidden = state.tab === 'riconoscere';
+    if (state.tab === 'riconoscere') return;
     const signals = state.tab === 'segnali';
     const { tags, proposed = [], plan, warnings, where } = signals ? signalResult() : state.tab === 'guida' ? guideResult() : state.tab === 'deviatoi' ? switchResult() : componentResult(state.tab);
     document.querySelectorAll('[data-signals]').forEach(el => { el.hidden = !signals && state.tab !== 'guida'; });
@@ -282,6 +391,7 @@ function renderAll() {
     renderSwitch();
     Object.keys(COMPONENTS).forEach(renderComponents);
     renderGuide();
+    renderRecognize();
     update();
 }
 
@@ -295,12 +405,18 @@ function showTab(id) {
         const on = tab.dataset.tab === id;
         tab.setAttribute('aria-selected', on);
         tab.tabIndex = on ? 0 : -1;
+        if (on) tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
         $(`panel-${tab.dataset.tab}`).hidden = !on;
     }
     update();
 }
 
-const tabFromHash = () => (tabs.find(t => `#${t.dataset.tab}` === location.hash) || tabs[0]).dataset.tab;
+// L'indirizzo è #scheda, oppure #riconoscere/apparecchio.
+function showHash() {
+    const [name, item] = location.hash.slice(1).split('/');
+    showTab((tabs.find(t => t.dataset.tab === name) || tabs[0]).dataset.tab);
+    if (item) $(`card-${item}`)?.scrollIntoView();
+}
 
 // ---- Avvio ----
 
@@ -405,7 +521,7 @@ for (const tab of tabs) {
         next.focus();
     });
 }
-addEventListener('hashchange', () => showTab(tabFromHash()));
+addEventListener('hashchange', showHash);
 
 renderAll();
-showTab(tabFromHash());
+showHash();

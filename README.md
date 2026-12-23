@@ -32,9 +32,15 @@ Letters differ between the two worlds: on the plans `G` is yellow and `V` is gre
 does it from the answers: where the train can go after this signal, how far the next signal is, and where the train can
 go after that one. The result is an estimate, so the tags carry a `fixme`.
 
+## Recognising equipment on the ground
+
+`#riconoscere` shows what the equipment looks like, what it means, what it is easily confused with, and its tags. Each card has its own
+address, such as `#riconoscere/dcf`. Texts, photo credits and drawings are in `riconoscere.js`. The photos in `img/` come from Wikimedia Commons,
+cropped and resized, and each keeps the Creative Commons licence shown under it on the page. The drawings are our own.
+
 ## Tabs
 
-Each tab has its own address: `#segnali`, `#deviatoi`, `#manovra`, `#impianti`, `#cartelli`, `#trazione`, `#guida`. A tag that the wiki
+Each tab has its own address: `#segnali`, `#deviatoi`, `#manovra`, `#impianti`, `#cartelli`, `#trazione`, `#guida`, `#riconoscere`. A tag that the wiki
 does not document goes in `proposed`, not in `tags`: the page shows it apart, as a suggestion. New tags use the general
 signal categories with `yes`, not a national code. To add a simple component, add an entry to
 `COMPONENTS` in `data.js` and its drawing to `COMPONENT_ART` in `figures.js`, or in `signs.js` for a sign; a
@@ -46,6 +52,7 @@ drawing can be a function of the field values. The signs are our own drawings, a
 - `data.js`: figures, symbols, the 15 aspects, tag values
 - `figures.js`: the drawings of the plan and the light signal as on the ground
 - `signs.js`: the signs, and the other signals as on the ground
+- `riconoscere.js`, `img/`: the cards and photos of `#riconoscere`
 - `logic.js`: from the figure to states and tags, without touching the page
 - `script.js`, `index.html`, `style.css`: the page. Raise the `?v=` numbers in `index.html` when a file changes
 - `test.js`: `node --test test.js`

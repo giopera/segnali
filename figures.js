@@ -471,6 +471,13 @@ const COMPONENT_ART = {
         pair: line('M0 40H100') + arms(26, 53, 1) + arms(74, 27, 1),
         both: line('M0 52H100') + '<path d="M38 28H62V51H38ZM38 45H62" fill="#fff" stroke="#000" stroke-width="2"/><path d="M38 28 50 36.5 38 45ZM62 28 50 36.5 62 45Z"/>'
     })[v.pedal] || line('M0 48H100') + '<path d="M38 34H62V48H38Z"/>',
+    // Una freccia aperta è una boa fissa, un triangolo una commutata; il verso opposto gira tutto il disegno.
+    balise: v => {
+        const kinds = (v.baliseKind || 'fixed;fixed').split(';'), left = 50 - kinds.length * 15;
+        const plates = kinds.map((kind, i) => `<g transform="translate(${left + i * 30} 0)">${line(`M0 28H30V52H0ZM8 33 23 40 8 47${kind === 'switchable' ? 'Z' : ''}`, 2)}</g>`).join('');
+        return line(`M0 40H${left}M${100 - left} 40H100`) + (v.baliseWay === 'backward' ? `<g transform="rotate(180 50 40)">${plates}</g>` : plates) +
+            (v.baliseRef ? `<g transform="translate(50 66)">${text(v.baliseRef, Math.min(16, 90 / v.baliseRef.length))}</g>` : '');
+    },
     circuit: v => line('M0 58H46M54 58H100M46 48V68M54 48V68') + `<circle cx="22" cy="30" r="17" fill="#fff" stroke="#000" stroke-width="2.2"/><g transform="translate(22 30)">${text(v.circuit || '13', Math.min(18, 34 / (v.circuit || '13').length))}</g>`,
     trolley: line('M24 22H76V58H24Z', 2.6) + '<circle cx="50" cy="40" r="15" fill="#fff" stroke="#000" stroke-width="2.4"/><path d="M50 25A15 15 0 0 0 50 55Z"/>',
     'lc-tv': crossing(DRIVE('#000') + '<circle cx="17" r="2.6"/>', '<path d="M38 32H62V48H38Z" fill="#fff"/>' + `<g transform="translate(50 40)">${text('TV', 17)}</g>`),
