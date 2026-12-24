@@ -376,3 +376,6 @@ test('le tabelle restano sopra la base del palo', () => {
     const { parts } = compose(field('R', { extras: EXTRAS.map(e => e.id), position: 'EST1', category: 'main_repeated', ref: '12', caption: '2 PL;A;B;C' }));
     assert.ok(parts.position.y + 27 * parts.position.scale <= -10 && parts.position.scale > 0.2, JSON.stringify(parts.position));
 });
+test('la cima del palo resta nel disegno', () => {
+    for (const [lamps, top] of [[1, -296], [2, -324], [3, -327]]) assert.ok(compose(field('R', { count: lamps })).view[1] < top, String(lamps));
+});

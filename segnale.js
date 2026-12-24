@@ -103,7 +103,7 @@ function compose(o) {
 
     if (o.gantry) put('hanger', 0, parts.beam.y, { tall: (y - parts.beam.y - 10) / 100 });
     // Con una o due vele il palo è più alto delle vele.
-    const head = parts.beam ? parts.beam.y - 9 : Math.min(top - (parts.arrow ? 69 : 26), middle ? 0 : [-299, -313, 0][count - 1]), end = o.tunnel || o.gantry ? y + 4 : 4;
+    const head = parts.beam ? parts.beam.y - 9 : Math.min(top - (parts.arrow ? 69 : 26), middle ? 0 : [-299, -327, 0][count - 1]), end = o.tunnel || o.gantry ? y + 4 : 4;
     if (middle) half = Math.max(half, 46);
     const left = middle ? -half : right ? -56 : -29;
     return { parts, mirror: right && !middle, view: [left, head, middle ? half * 2 : 85, end - head] };

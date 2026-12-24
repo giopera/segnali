@@ -538,6 +538,7 @@ function update() {
     const { tags, proposed = [], plan, warnings, where } = signals ? signalResult() : state.tab === 'guida' ? guideResult() : state.tab === 'deviatoi' ? switchResult() : componentResult(state.tab);
     document.querySelectorAll('[data-signals]').forEach(el => { el.hidden = !signals && state.tab !== 'guida'; });
     if (state.tab !== 'guida') $('guide-checks').hidden = true;
+    if (!signals) $('lit').hidden = true;
     $('field-figure').hidden = !(signals || FIELD_ART[state.component[state.tab]]);
     const signs = ['cartelli', 'trazione'].includes(state.tab);
     $('result').dataset.tab = state.tab;
