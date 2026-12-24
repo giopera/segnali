@@ -109,7 +109,7 @@ function carsSign(v) {
 function routeBoard(v) {
     const names = (v.destinations || '|Milano|Verona').split('|'), five = names.length > 3;
     const ways = five ? [[-34, 0], [-28, -20], [0, -30], [28, -20], [34, 0]] : [[-28, -18], [0, -32], [28, -18]];
-    const spots = five ? [[19, 67], [22, 24], [50, 11], [78, 24], [81, 67]] : [[22, 32], [50, 13], [78, 32]];
+    const spots = five ? [[22, 67], [22, 24], [50, 11], [78, 24], [78, 67]] : [[22, 32], [50, 13], [78, 32]];
     return box(2, 4, 96, 72, INK, '#fff') + names.slice(0, ways.length).map((name, i) => {
         if (!name) return '';
         const [x, y] = ways[i], length = Math.hypot(x, y), [ux, uy] = [x / length, y / length], base = five ? 56 : 62;
@@ -151,7 +151,8 @@ function milestone(v) {
 const exitSign = (v, name, distant) => pole(0) + box(18, 6, 64, 64, '#fff', INK) + `<circle cx="50" cy="38" r="29" fill="none" stroke="${INK}" stroke-width="2.5"${distant ? ' stroke-dasharray="10 5.2"' : ''}/>` +
     word(50, distant ? 33 : 38, name || 'EMILIA', 12, { width: 48, serif: true }) + (distant ? word(50, 45, kmText(v.km, '...'), 8, { width: 44, weight: 400, serif: true }) : '');
 const TORCH = shape('M45 40H55L53 76H47Z', PALE) + '<path d="M44 40Q28 36 31 24 36 32 40 31 35 22 42 15 42 25 48 28 47 18 54 14 51 23 56 28 62 25 61 17 68 26 62 32 67 32 70 28 69 38 56 40Z" fill="#4a9be0" stroke="#141412" stroke-width="1.2"/>' +
-    '<path d="M43 53Q37 55 40 62 43 66 50 65H57L66 68M58 53 66 57M43 53H57Q60 55 57 57H47M57 57Q60 59 57 61H46M57 61Q59 63 57 65" fill="#fff" stroke="#141412" stroke-width="1.2"/>';
+    '<path d="M43 53Q37 55 40 62 43 66 50 65H57Q59 63 57 61 60 59 57 57 60 55 57 53Z" fill="#fff"/>' +
+    '<path d="M43 53Q37 55 40 62 43 66 50 65H57L66 68M58 53 66 57M43 53H57Q60 55 57 57H47M57 57Q60 59 57 61H46M57 61Q59 63 57 65" fill="none" stroke="#141412" stroke-width="1.2"/>';
 
 const PL_ROWS = v => [[24, 'PL', 26], [46, kmText(v.km), 11]];
 Object.assign(COMPONENT_ART, {
