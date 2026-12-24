@@ -109,7 +109,7 @@ function carsSign(v) {
 function routeBoard(v) {
     const names = (v.destinations || '|Milano|Verona').split('|'), five = names.length > 3;
     const ways = five ? [[-34, 0], [-28, -20], [0, -30], [28, -20], [34, 0]] : [[-28, -18], [0, -32], [28, -18]];
-    const spots = five ? [[19, 67], [22, 24], [50, 11], [78, 24], [81, 67]] : [[22, 32], [50, 13], [78, 32]];
+    const spots = five ? [[22, 67], [22, 24], [50, 11], [78, 24], [78, 67]] : [[22, 32], [50, 13], [78, 32]];
     return box(2, 4, 96, 72, INK, '#fff') + names.slice(0, ways.length).map((name, i) => {
         if (!name) return '';
         const [x, y] = ways[i], length = Math.hypot(x, y), [ux, uy] = [x / length, y / length], base = five ? 56 : 62;
