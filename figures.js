@@ -121,18 +121,6 @@ function extraRows(extras, speed) {
     for (const id of ['i', 'ava', 'avv', 'avv2']) if (has(id)) rows.push([id]);
     return rows;
 }
-// Sul terreno la P sta subito sotto le vele, poi le luci ausiliarie e le lettere.
-function fieldRows(extras, speed) {
-    const rows = extraRows(extras.filter(id => id !== 'p'), speed), lights = row => row[0].startsWith('av');
-    return [...rows.filter(lights), ...rows.filter(row => !lights(row))];
-}
-// La tabella P porta la progressiva in rosso e, sotto, il numero di passaggi a livello protetti.
-function permissivePlate(km, crossings) {
-    const h = crossings ? 44 : 27;
-    return [h, `<path d="M-20 ${-h / 2}H20V${h / 2}H-20Z" fill="#fff" stroke="#111"/><g transform="translate(-11 ${-h / 2 + 13})">${text('P', 23)}</g>` +
-        (km ? `<text x="18.5" y="${-h / 2 + 19}" text-anchor="end" font-size="${Math.min(5, 34 / (km.length + 3)).toFixed(1)}" font-weight="700" fill="#d3202a">km ${escape(km.replace('.', '+'))}</text>` : '') +
-        (crossings ? `<g transform="translate(0 ${h / 2 - 10})">${text(crossings, Math.min(17, 60 / crossings.length))}</g>` : '')];
-}
 // Sul piano le lettere luminose e la direzione stanno in un solo indicatore.
 function planRows(extras, speed, rear) {
     const lit = EXTRAS.filter(e => e.letter && e.id !== 'p' && extras.includes(e.id)).map(e => e.plan || e.letter);
@@ -222,60 +210,6 @@ function drawBoards(aspect, { count, side, tunnel }, y = 0) {
 }
 
 const smallSignal = (aspect, o) => svg(`-22 -1 44 ${o.count * 42 + 2}`, drawBoards(aspect, o));
-
-function drawField(aspect, o) {
-    let y = 4, s = '';
-    const stop = aspect.code === 'R';
-    if (o.gantry) {
-        s += '<path d="M-40 3H40" class="pole"/>';
-        y += 6;
-    }
-    const top = y;
-    // Sui ponti il numero sta sopra le vele.
-    if (o.gantry && o.ref) {
-        s += `<g transform="translate(0 ${y + 11})">${plate(o.ref)}</g>`;
-        y += 23;
-    }
-    if (o.extras.includes('arrow')) {
-        s += drawRow(['arrow'], y + 17, id => fieldExtra(id, !stop));
-        y += 36;
-    }
-    s += drawBoards(aspect, o, y);
-    // Sui ponti EST. e INT. stanno a fianco delle vele, sui pali sotto a tutto.
-    const role = o.position && rolePlate(o.role, o.position);
-    if (role && o.gantry) s += `<g transform="translate(42 ${y + 34})">${role}</g>`;
-    y += o.count * 42;
-    const plates = [...(o.category === 'main_repeated' ? ['RIP.'] : []), ...(o.caption ? o.caption.split(';') : [])];
-    if (o.extras.includes('p')) {
-        const pl = plates.findIndex(s => /^\d*\s*PL$/i.test(s)), [h, art] = permissivePlate(CLEAN.km(o.km), pl < 0 ? '' : plates.splice(pl, 1)[0].replace(' ', ''));
-        s += `<g transform="translate(0 ${y + 3 + h / 2})">${art}</g>`;
-        y += h + 3;
-    }
-    for (const row of fieldRows(o.extras, o.speed)) {
-        // Rappel solo con una riduzione di velocità, avvio e avanzamento solo con il rosso.
-        const lit = id => id.startsWith('rap') ? aspect.lights[0] === 'R' && !stop : id.startsWith('av') ? stop : id === 'i' ? !stop : true;
-        s += drawRow(row, y + 19, id => fieldExtra(id, lit(id), o.number));
-        y += 36;
-    }
-    for (const p of plates) {
-        s += `<g transform="translate(0 ${y + 15})">${plate(p)}</g>`;
-        y += 27;
-    }
-    if (role && !o.gantry) {
-        s += `<g transform="translate(0 ${y + 20})">${role}</g>`;
-        y += 36;
-    }
-    let pole = '';
-    if (!o.tunnel) {
-        const end = o.gantry ? y : y + 56;
-        pole = `<path d="M0 ${top}V${end}" class="pole"/>`;
-        // Il palo dei segnali di avviso è a strisce bianche e nere.
-        if (o.category === 'distant') for (let p = o.gantry ? end : y + 6; p < end; p += 14) pole += `<path d="M0 ${p}V${p + 7}" class="stripe"/>`;
-        y = end;
-    }
-    const half = role && o.gantry ? 64 : 42;
-    return svg(`${-half} 0 ${half * 2} ${y + 4}`, pole + s, 'Il segnale come appare sul terreno');
-}
 
 // ---- Deviatoi ----
 

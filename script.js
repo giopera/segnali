@@ -1,7 +1,7 @@
 const $ = id => document.getElementById(id);
 const state = {
     tab: 'segnali', count: 1, lamps: ['r-g-v', 'sp-g-v', 'sp-g-v'], above: [], below: [], extras: [], speed: '', category: '', shown: '',
-    guide: GUIDE_EXAMPLES[1], parts: [], switchType: 'simple', component: { manovra: 'low-light', impianti: 'track', cartelli: 'speed', trazione: 'etcs-stop' }, position: ''
+    guide: GUIDE_EXAMPLES[1], lit: {}, parts: [], switchType: 'simple', component: { manovra: 'low-light', impianti: 'track', cartelli: 'speed', trazione: 'etcs-stop' }, position: ''
 };
 
 // ---- Scelte ----
@@ -143,6 +143,40 @@ function renderComponents(tab) {
     renderFields(tab);
 }
 
+// ---- Il disegno sul terreno ----
+
+// Un solo SVG con tutti i pezzi: si carica una volta e poi cambia solo quello che si vede.
+let signalSvg = null, fieldDrawing = null;
+function drawField(o, name = 'Il segnale') {
+    fieldDrawing = o && { o, name };
+    if (!o || !signalSvg) { $('field').replaceChildren(); return; }
+    if (signalSvg.parentNode !== $('field')) $('field').replaceChildren(signalSvg);
+    signalSvg.setAttribute('aria-label', `${name} come appare sul terreno`);
+    showSignal(signalSvg, compose(o));
+}
+fetch('segnale.svg?v=16').then(r => r.ok ? r.text() : Promise.reject(r.status)).then(text => {
+    signalSvg = document.importNode(new DOMParser().parseFromString(text, 'image/svg+xml').documentElement, true);
+    signalSvg.setAttribute('role', 'img');
+    if (fieldDrawing) drawField(fieldDrawing.o, fieldDrawing.name);
+}).catch(() => { $('field').textContent = 'Il disegno del segnale non si è caricato.'; });
+
+// Quello che mostrano i segnali di manovra e dei passaggi a livello, disegnati con lo stesso SVG.
+const SIGNAL_HEAD = {
+    pl: v => ({ head: 'crossing', lit: [{ id: v.crossingAspect || 'stop' }] }),
+    'pl-distant': v => ({ head: 'crossing-distant', lit: [{ id: v.crossingDistantAspect || 'stop' }] }),
+    hump: v => ({ head: 'hump', lit: [{ id: v.humpAspect || 'stop' }] }),
+    high: v => ({ head: 'shunting', lit: [v.highAspect === 'occupied' ? { id: 'stop', blink: true } : { id: v.highAspect || 'stop' }] }),
+    'start-high': () => ({ head: 'departure', lit: [{ id: 'lit' }] })
+};
+
+const LIT_NAMES = { matrix: 'Matrice delle lettere', lamps: 'Luci sotto le vele', panel: 'Rappel', direction: 'Indicatore di direzione' };
+function renderLit(choices) {
+    const lit = pickLit(choices, state.lit);
+    $('lit').hidden = !Object.keys(choices).length;
+    $('lit').lastElementChild.innerHTML = Object.entries(choices).map(([k, list]) => `<div role="group" aria-label="${LIT_NAMES[k]}"><span>${LIT_NAMES[k]}</span>${list.map(([v, text]) =>
+        `<button type="button" data-lit="${k}" value="${escape(v)}" aria-pressed="${v === lit[k]}">${escape(text)}</button>`).join('')}</div>`).join('');
+}
+
 // ---- Risultato ----
 
 // Ogni scheda dà la figura, i tag e gli avvisi; solo i segnali hanno anche gli aspetti.
@@ -166,10 +200,12 @@ function signalResult() {
     const tags = buildTags(o), letters = EXTRAS.some(e => e.letter && e.id !== 'p' && extras.includes(e.id));
     $('rear-label').hidden = $('rear-way-label').hidden = !letters;
     const rear = letters && CLEAN.text($('rear').value) && { letters: $('rear').value, same: $('rear-way').value === 'same' };
-    const number = (tags.find(([k]) => k === 'railway:signal:route:states') || ['', ''])[1].split(';')[0].replace(/[^\w]/g, '');
+    const numbers = (tags.find(([k]) => k === 'railway:signal:route:states') || ['', ''])[1].split(';').map(n => n.replace(/[^\w]/g, '')).filter(Boolean);
     const shown = aspects.find(a => a.code === state.shown) || aspects[0];
 
-    $('field').innerHTML = shown ? drawField(shown, { ...o, number, position: category === 'distant' ? '' : state.position, caption: category === 'distant' ? '' : CLEAN.models(o.caption) }) : '';
+    const seen = shown && { ...o, aspect: shown, numbers, position: state.position, caption: CLEAN.models(o.caption), ref: CLEAN.text(o.ref), km: CLEAN.km(o.km), lit: state.lit };
+    drawField(seen);
+    renderLit(seen ? litChoices(seen) : {});
     $('aspects').innerHTML = aspects.map(a => `<li><button type="button" data-aspect="${a.code}" aria-pressed="${a === shown}">
         ${smallSignal(a, o)}<span><b>${a.plan}</b> <code>${a.code}</code><small>${a.text}</small></span></button></li>`).join('');
     $('states').textContent = states;
@@ -195,7 +231,9 @@ function componentResult(tab) {
     const { tags, proposed, notes } = buildComponentTags(component, values);
     $(`${tab}-info`).textContent = component.info || '';
     const field = FIELD_ART[component.id], clean = { ...values, ...cleanValues(component, values) };
-    $('field').innerHTML = field ? svg('0 0 100 114', field(clean), `${component.text}, sul terreno`) : '';
+    const head = SIGNAL_HEAD[component.id];
+    if (head) drawField({ ...head(clean), ref: clean.ref, crossings: component.fields.includes('crossings') ? clean.crossings || '' : undefined }, component.text);
+    else { fieldDrawing = null; $('field').innerHTML = field ? svg('0 0 100 114', field(clean), `${component.text}, sul terreno`) : ''; }
     return {
         tags, proposed, warnings: notes, plan: svg('0 0 100 80', componentArt(component.id, clean), component.text),
         where: component.where ? `${component.where}.` : component.signal ? 'Su un nodo del binario, dove si trova il segnale.' : ''
@@ -647,6 +685,15 @@ $('aspects').addEventListener('click', event => {
     state.shown = button.dataset.aspect;
     update();
     $('aspects').querySelector('[aria-pressed=true]').focus();
+});
+
+$('lit').addEventListener('click', event => {
+    const button = event.target.closest('[data-lit]');
+    if (!button) return;
+    const { lit } = button.dataset, { value } = button;
+    state.lit = { ...state.lit, [lit]: value };
+    update();
+    [...$('lit').querySelectorAll(`[data-lit=${lit}]`)].find(b => b.value === value).focus();
 });
 
 for (const tab of tabs) {
