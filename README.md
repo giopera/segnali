@@ -39,6 +39,16 @@ address, such as `#riconoscere/dcf`. Below the cards, `catalogo.js` explains eve
 `data.js` means adding it there too (`test.js` checks it). The search box looks in titles, texts, extra words and tags. Texts, photo credits and drawings are in `riconoscere.js`. The photos in `img/` come from Wikimedia Commons,
 cropped and resized, and each keeps the Creative Commons licence shown under it on the page. The drawings are our own.
 
+## The signal on the ground
+
+`segnale.svg` holds every part of a signal once. `compose` in `segnale.js` picks the parts from the choices on the page and `showSignal` turns them on
+with the class `on`: a `data-part` is a piece that is shown or hidden, a `data-state` is what lights up inside it, `flash` makes it blink.
+The letters P, A, D, T, C, X and lambda share one matrix, so only one is lit at a time.
+
+It is built from the [diagrams of Italian signals on Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:SVG_diagrams_of_railway_signals_in_Italy)
+by Giopera, from original material by [Paolo Galimberti](https://www.galimbertipaolo.it/FS.htm), and has the same licence,
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
 ## Tabs
 
 Each tab has its own address: `#segnali`, `#deviatoi`, `#manovra`, `#impianti`, `#cartelli`, `#trazione`, `#guida`, `#riconoscere`. A tag that the wiki
@@ -51,10 +61,11 @@ drawing can be a function of the field values. The signs are our own drawings, a
 ## Files
 
 - `data.js`: figures, symbols, the 15 aspects, tag values
-- `figures.js`: the drawings of the plan and the light signal as on the ground
+- `figures.js`: the drawings of the plan, and the small heads in the list of aspects
+- `segnale.svg`: one drawing with every part of a signal on the ground; `segnale.js`: which parts are shown, where, and what is lit
 - `signs.js`: the signs, and the other signals as on the ground
 - `riconoscere.js`, `img/`: the cards and photos of `#riconoscere`
 - `catalogo.js`: what every element of the other tabs is, with an example
 - `logic.js`: from the figure to states and tags, without touching the page
-- `script.js`, `index.html`, `style.css`: the page. Raise the `?v=` numbers in `index.html` when a file changes
+- `script.js`, `index.html`, `style.css`: the page. Raise the `?v=` numbers in `index.html`, and the one of `segnale.svg` in `script.js`, when a file changes
 - `test.js`: `node --test test.js`

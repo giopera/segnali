@@ -74,7 +74,13 @@ aside{padding:20px;border-radius:12px;background:var(--panel)}
 figure{flex:1;margin:0}
 figcaption{margin-top:4px;font-size:13px;text-align:center;color:var(--soft)}
 #plan,#field{display:grid;place-items:center;height:220px;padding:10px;border:1px solid var(--line);border-radius:8px}
-[data-tab=segnali] #plan,[data-tab=segnali] #field{height:380px}
+[data-tab=segnali] #plan,[data-tab=segnali] #field{height:460px}
+[data-tab=manovra] #field:has(.signal){height:380px}
+#lit [role=group]{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
+#lit span{flex-basis:100%;font-size:14px;color:var(--soft)}
+#lit button[aria-pressed=true]{border-color:var(--accent);background:var(--bg);font-weight:600}
+[data-tab] #field-credit{display:none}
+:is([data-tab=segnali],[data-tab=manovra]) #field-credit{display:block}
 [data-tab=manovra] #plan svg,[data-tab=impianti] #plan svg{max-width:180px}
 #result.signs #plan{background:linear-gradient(#a9c4d6,#dfe7e6)}
 #cartelli-tiles .figure,#trazione-tiles .figure{background:#dfe7e6}

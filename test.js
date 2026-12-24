@@ -323,3 +323,59 @@ test('la ricerca ignora maiuscole, accenti, plurali e parole piccole', () => {
     assert.ok(!finds('freccia rossa', 'freccia gialla'));
     assert.deepEqual(searchWords('  '), []);
 });
+
+// ---- Il segnale sul terreno ----
+
+const { compose, litChoices, MATRIX } = require('./segnale.js');
+const drawing = require('node:fs').readFileSync(`${__dirname}/segnale.svg`, 'utf8');
+const field = (code, more = {}) => {
+    const aspect = ASPECTS.find(a => a.code === code);
+    return { aspect: { ...aspect, at: aspect.lights.map((_, i) => i) }, count: 3, side: 'left', category: 'combined', role: 'entry', extras: [], speed: '', numbers: [], ...more };
+};
+test('ogni pezzo e ogni luce del segnale sta in segnale.svg', () => {
+    const extras = EXTRAS.map(e => e.id), piece = id => {
+        const from = drawing.indexOf(`data-part="${id}"`);
+        assert.ok(from > 0, id);
+        return drawing.slice(from);
+    };
+    for (const { code, lights } of ASPECTS) for (const side of ['left', 'right']) for (const place of [{}, { tunnel: true }, { gantry: true }, { category: 'distant' }, { category: 'main_repeated' }])
+        for (const speed of SPEEDS) for (const position of ['', 'EST', 'INT2']) {
+            const o = field(code, { side, ...place, speed: speed.id, position, extras, count: Math.max(lights.length, 1), ref: '12', km: '1.234', caption: '2 PL;PVB', numbers: ['1'] });
+            const { parts, view } = compose(o);
+            assert.ok(view.every(Number.isFinite) && Object.values(parts).every(p => Number.isFinite(p.x) && Number.isFinite(p.y)));
+            for (const [id, p] of Object.entries(parts)) {
+                const art = piece(id);
+                for (const x of [...(p.states || []).map(s => `data-state="${s.id}"`), ...Object.keys(p.text || {}).map(k => `data-text="${k}"`), ...(p.inner || []).map(k => `data-part="${k}"`)]) assert.ok(art.includes(x), `${id} ${x}`);
+            }
+        }
+    assert.equal(new Set(drawing.match(/ id="[^"]+"/g)).size, drawing.match(/ id="[^"]+"/g).length);
+});
+test('le lettere si accendono nella stessa matrice, una alla volta', () => {
+    const extras = Object.keys(MATRIX), one = lit => compose(field('R', { extras, lit })).parts.matrix.states;
+    assert.deepEqual(litChoices(field('R', { extras })).matrix.map(([id]) => id), [...extras, '']);
+    for (const id of extras) assert.deepEqual(one({ matrix: id }).map(s => s.id), [MATRIX[id]]);
+    assert.equal(one({ matrix: 'ax' })[0].blink, true);
+    assert.deepEqual(one({ matrix: '' }), []);
+    assert.equal(compose(field('R', { extras: ['p'] })).parts.matrix, undefined);
+});
+test('rappel, avvio e indicatore si accendono solo con gli aspetti giusti', () => {
+    const o = { extras: ['ava', 'avv', 'i'], speed: 'rap2', numbers: ['1', '2'] };
+    assert.deepEqual(Object.keys(litChoices(field('R', o))), ['lamps']);
+    assert.deepEqual(Object.keys(litChoices(field('R-G', o))), ['panel', 'direction']);
+    assert.deepEqual(Object.keys(litChoices(field('G', o))), ['direction']);
+    assert.deepEqual(Object.keys(litChoices(field('G', { ...o, category: 'distant' }))), []);
+    const { parts } = compose(field('R', { ...o, lit: { lamps: 'blue-blink' } }));
+    assert.deepEqual([parts['lamps-white'].states.length, parts['lamps-blue'].states], [0, [{ id: 'lit', blink: true }]]);
+});
+test('le luci alternate lampeggiano una dopo l\'altra', () => {
+    const second = code => Object.values(compose(field(code)).parts).flatMap(p => p.states || []).filter(s => s.blink).map(s => s.second);
+    assert.deepEqual(second('R-(Y)-(G)'), [false, true]);
+    assert.deepEqual(second('R-(Y-G)'), [false, false]);
+});
+test('le tabelle restano sopra la base del palo', () => {
+    const { parts } = compose(field('R', { extras: EXTRAS.map(e => e.id), position: 'EST1', category: 'main_repeated', ref: '12', caption: '2 PL;A;B;C' }));
+    assert.ok(parts.position.y + 27 * parts.position.scale <= -10 && parts.position.scale > 0.2, JSON.stringify(parts.position));
+});
+test('la cima del palo resta nel disegno', () => {
+    for (const [lamps, top] of [[1, -296], [2, -324], [3, -327]]) assert.ok(compose(field('R', { count: lamps })).view[1] < top, String(lamps));
+});
