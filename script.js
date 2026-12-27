@@ -154,7 +154,7 @@ function drawField(o, name = 'Il segnale') {
     signalSvg.setAttribute('aria-label', `${name} come appare sul terreno`);
     showSignal(signalSvg, compose(o));
 }
-fetch('segnale.svg?v=16').then(r => r.ok ? r.text() : Promise.reject(r.status)).then(text => {
+fetch('segnale.svg?v=17').then(r => r.ok ? r.text() : Promise.reject(r.status)).then(text => {
     signalSvg = document.importNode(new DOMParser().parseFromString(text, 'image/svg+xml').documentElement, true);
     signalSvg.setAttribute('role', 'img');
     if (fieldDrawing) drawField(fieldDrawing.o, fieldDrawing.name);
@@ -443,29 +443,28 @@ function renderRecognize() {
         dd.textContent = answer;
         return [dt, dd];
     }));
+    // Ogni gruppo si apre e si chiude: tutte le voci insieme sarebbero troppo lunghe da scorrere.
     const section = (title, className, items) => {
-        const el = document.createElement('section');
-        el.innerHTML = `<h2></h2><div class="cards ${className}"></div>`;
-        el.firstChild.textContent = title;
+        const el = document.createElement('details');
+        el.className = 'group';
+        el.innerHTML = `<summary><h2></h2><span>${items.length}</span></summary><div class="cards ${className}"></div>`;
+        el.querySelector('h2').textContent = title;
         el.lastChild.append(...items);
         return el;
     };
     $('cards').replaceChildren(...RECOGNIZE.map(group => section(group.title, '', group.items.map(card))));
     $('catalog').replaceChildren(...CATALOG.map(group => section(group.title, 'small', Object.entries(group.items).map(item => entry(group, item)))));
-    const parts = [...document.querySelectorAll('#cards > section, #catalog > section')];
-    $('jumps').replaceChildren(...parts.map(part => {
-        const button = Object.assign(document.createElement('button'), { type: 'button', textContent: part.firstChild.textContent });
-        button.addEventListener('click', () => part.scrollIntoView());
-        return button;
-    }));
     search();
 }
 
 // Lascia solo le voci che hanno tutte le parole cercate. Prima quelle che le hanno nel titolo, insieme al loro gruppo.
 function search() {
-    const words = searchWords($('search').value);
+    const words = searchWords($('search').value), before = $('panel-riconoscere').classList.contains('searching');
     let found = 0;
-    for (const part of document.querySelectorAll('#cards > section, #catalog > section')) {
+    for (const part of document.querySelectorAll('.group')) {
+        // Durante la ricerca i gruppi sono aperti. Alla fine tornano come erano.
+        if (words.length && !before) part.dataset.open = part.open;
+        if (words.length) part.open = true; else if (before) part.open = part.dataset.open === 'true';
         const items = [...part.querySelectorAll('article')];
         for (const el of items) {
             el.hidden = !matches(el.dataset.search, words);
@@ -474,6 +473,7 @@ function search() {
         const shown = items.filter(el => !el.hidden).length;
         part.style.order = !words.length ? '' : items.some(el => el.style.order) ? 1 : 2;
         part.hidden = !shown;
+        part.querySelector('summary span').textContent = shown;
         found += shown;
     }
     document.querySelectorAll('[data-browse]').forEach(el => { el.hidden = !!words.length; });
@@ -556,6 +556,39 @@ function update() {
         p.textContent = text;
         return p;
     }));
+    updateBar(warnings);
+}
+
+// ---- Barra dei tag ----
+
+// Su schermi stretti il risultato è una barra in fondo allo schermo, che si apre su disegno e tag.
+const narrow = matchMedia('(max-width:959px)');
+const bar = { tab: '', lines: [] };
+
+function updateBar(warnings) {
+    const [tags, proposed] = ['tags', 'proposed'].map(id => $(id).textContent.split('\n').filter(Boolean)), lines = tags.length ? tags : proposed;
+    const suggested = proposed.length && `${proposed.length} ${tags.length ? '' : 'tag '}${proposed.length === 1 ? 'proposto' : 'proposti'}`;
+    const count = [tags.length && `${tags.length} tag`, suggested].filter(Boolean).join(', ');
+    $('bar-count').textContent = `Disegno${count ? ` e ${count}` : ', nessun tag'}${warnings.length ? `, ${warnings.length} ${warnings.length === 1 ? 'avviso' : 'avvisi'}` : ''}`;
+    // Si legge il tag appena cambiato. All'inizio quello degli stati, o il primo che dice di che cosa si tratta.
+    const main = list => list.find(line => line.includes(':states=')) || list.find(line => !/^railway(=signal|:signal:(direction|position)=)/.test(line)) || list[0];
+    const same = bar.tab === state.tab, kept = $('bar-tag').textContent;
+    $('bar-tag').textContent = same && main(lines.filter(line => !bar.lines.includes(line))) || same && lines.includes(kept) && kept || main(lines) || '';
+    Object.assign(bar, { tab: state.tab, lines });
+    $('bar-copy').hidden = !lines.length;
+    $('bar-copy').dataset.copy = tags.length ? 'tags' : 'proposed';
+    $('bar-status').textContent = $('result').classList.contains('open') ? '' : warnings.join(' ');
+}
+
+function openResult(open) {
+    $('result').classList.toggle('open', open);
+    $('bar-toggle').setAttribute('aria-expanded', open);
+}
+
+// Nella barra aperta vengono prima gli avvisi e i tag, poi il disegno.
+function arrangeResult() {
+    $('result-body')[narrow.matches ? 'prepend' : 'append']($('tags-box'), $('proposed-box'));
+    if (narrow.matches) $('result-body').prepend($('warnings')); else $('field-credit').after($('warnings'));
 }
 
 function renderAll() {
@@ -576,6 +609,7 @@ function renderAll() {
 const tabs = [...document.querySelectorAll('[role=tab]')];
 
 function showTab(id) {
+    if (state.tab !== id) openResult(false);
     state.tab = id;
     for (const tab of tabs) {
         const on = tab.dataset.tab === id;
@@ -595,6 +629,7 @@ function showHash() {
     if (!target) return;
     // Una scheda nascosta dalla ricerca torna visibile.
     if (target.hidden) { $('search').value = ''; search(); }
+    target.closest('.group').open = true;
     target.scrollIntoView();
 }
 
@@ -662,23 +697,36 @@ $('form').addEventListener('input', ({ target }) => {
 document.querySelectorAll('[data-copy]').forEach(button => {
     const label = button.textContent;
     button.addEventListener('click', async () => {
-        const source = $(button.dataset.copy);
+        const source = $(button.dataset.copy), short = button.id === 'bar-copy';
         try {
             await navigator.clipboard.writeText(source.textContent);
             button.textContent = 'Copiato';
         } catch {
             // Senza permesso per gli appunti il testo resta selezionato, pronto per Ctrl+C.
+            if (short) openResult(true);
             getSelection().selectAllChildren(source);
-            button.textContent = 'Selezionato: copialo con Ctrl+C';
+            button.textContent = short ? 'Selezionato' : 'Selezionato: copialo con Ctrl+C';
         }
         setTimeout(() => { button.textContent = label; }, 2000);
     });
 });
 
-// Su schermi stretti il risultato sta in fondo alla pagina, dopo tutti i cartelli.
-$('form').addEventListener('click', event => {
-    if (event.target.closest('.jump')) $('result').scrollIntoView();
+$('bar-toggle').addEventListener('click', () => openResult(!$('result').classList.contains('open')));
+$('result').addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !narrow.matches) return;
+    openResult(false);
+    $('bar-toggle').focus();
 });
+$('form').addEventListener('click', event => {
+    if (event.target.closest('.jump')) {
+        openResult(true);
+        $('bar-toggle').focus();
+    }
+    // Un collegamento alla voce già nell'indirizzo non cambia l'indirizzo, ma deve riaprire il suo gruppo.
+    const link = event.target.closest('a[href^="#"]');
+    if (link && link.hash === location.hash) showHash();
+});
+narrow.addEventListener('change', arrangeResult);
 
 $('aspects').addEventListener('click', event => {
     const button = event.target.closest('[data-aspect]');
@@ -719,5 +767,6 @@ $('search').addEventListener('input', event => {
 });
 $('search-clear').addEventListener('click', () => { $('search').value = ''; search(); $('search').focus(); });
 
+arrangeResult();
 renderAll();
 showHash();

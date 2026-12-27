@@ -12,6 +12,11 @@ code,pre,output{font-family:ui-monospace,"Cascadia Mono",Menlo,Consolas,monospac
 header{position:relative;padding:32px calc(var(--g) + 60px) 0 var(--g)}
 h1{margin:0;font-size:clamp(30px,5vw,44px);line-height:1.1;letter-spacing:-.02em}
 header p{margin:8px 0 0;color:var(--soft);max-width:40em}
+/* Si distingue dal titolo, ma resta facile da toccare. */
+.home{display:inline-flex;align-items:center;gap:4px;min-height:44px;margin:-12px 0 0 -6px;color:var(--soft);font-weight:600;text-decoration:none}
+.home:hover{color:var(--ink);text-decoration:underline}
+.home svg,#bar-toggle svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sr-only{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #theme{position:absolute;top:28px;right:var(--g);display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--bg);color:var(--ink);cursor:pointer}
 #theme:hover{background:var(--panel)}
 #theme svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -28,6 +33,8 @@ section{margin-top:36px}
 h2{margin:0 0 8px;font-size:22px;line-height:1.25}
 h3{margin:20px 0 6px;font-size:16px}
 .hint{margin:0 0 10px;font-size:14px;color:var(--soft)}
+/* Circa 75 caratteri per riga. */
+.hint,footer p,.prose p,.prose li,#panel-guida :is(p,li),#doubts dd{max-width:33em}
 fieldset{margin:0 0 20px;padding:0;border:0}
 legend{padding:0;margin-bottom:6px;font-weight:600}
 button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;font:inherit;cursor:pointer}
@@ -130,14 +137,20 @@ main:has(#result[hidden]){grid-template-columns:minmax(0,1fr)}
 #found:not(:empty){margin-top:6px}
 #panel-riconoscere.searching{display:flex;flex-direction:column}
 .searching #cards,.searching #catalog{display:contents}
-#jumps{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-#jumps button{font-size:14px;padding:0 12px}
+#cards{margin-top:24px}
+.group{margin:0;border-top:1px solid var(--line)}
+.group:last-child{border-bottom:1px solid var(--line)}
+.group>summary{min-height:56px;gap:8px;padding:8px 4px}
+.group>summary:hover{background:var(--panel)}
+.group h2{margin:0;font-size:18px}
+.group>summary span{font-weight:400;color:var(--soft)}
+.group>.cards{padding:8px 0 28px}
 #panel-riconoscere ul{padding-left:20px}
 #doubts{margin:0}
 dt{font-weight:600}
 #doubts dt{margin-top:12px}
 dd{margin:0}
-#cards>section,#catalog>section,article{scroll-margin-top:110px}
+.group,article{scroll-margin-top:110px}
 /* In ogni riga le schede sono alte come la più lunga, e il pulsante sta in fondo. */
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));grid-auto-flow:dense;gap:20px}
 .cards.small{grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:16px}
@@ -186,8 +199,28 @@ h4{margin:0;font-size:15px}
 .tag-list code{overflow-wrap:anywhere}
 .tag-list em{font-size:12px;font-style:normal;padding:1px 6px;border-radius:6px;background:var(--warn)}
 footer{border-top:1px solid var(--line);padding:24px var(--g);font-size:14px;color:var(--soft)}
-footer p{margin:0 0 8px;max-width:60em}
+footer p{margin:0 0 8px}
 
+@media(max-width:959px){
+  /* Il risultato è una barra sempre visibile: i tag cambiano mentre si sceglie. */
+  html{scroll-padding-bottom:88px}
+  body:has(#result:not([hidden])) footer{padding-bottom:100px}
+  #result{position:fixed;inset:auto 0 0;z-index:2;display:flex;flex-direction:column;max-height:70vh;max-height:70dvh;padding:0;border-top:1px solid var(--line);border-radius:12px 12px 0 0;box-shadow:0 -4px 20px rgb(0 0 0/.14)}
+  #bar{position:relative;flex:none;display:flex;align-items:center;gap:8px;padding:8px max(16px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+  #bar-toggle{flex:1;display:flex;align-items:center;gap:8px;min-height:56px;padding:4px 8px;border:0;background:none;text-align:left}
+  #bar-toggle b{display:block;font-size:15px;line-height:1.3}
+  #bar-tag{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;font-size:12.5px;line-height:1.35;color:var(--soft)}
+  .open #bar-toggle svg{transform:rotate(180deg)}
+  .open #bar-tag{display:none}
+  .open #bar{border-bottom:1px solid var(--line)}
+  #bar-copy{flex:none}
+  #result-body{overflow:auto;overscroll-behavior:contain;padding:0 16px 24px}
+  #result:not(.open) #result-body{display:none}
+  /* La barra ha già il pulsante per copiare. */
+  #tags-box>button{display:none}
+  #result-body .figures{margin-top:20px}
+  [data-tab=segnali] #plan,[data-tab=segnali] #field{height:380px}
+}
 @media(max-width:599px){
   .small article{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px}
   .small .drawings,.small .pictures img{aspect-ratio:1}
@@ -205,7 +238,7 @@ footer p{margin:0 0 8px;max-width:60em}
 }
 @media(min-width:960px){
   .wide:not(:has(.variants)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
-  .jump{display:none}
+  .jump,#bar{display:none}
   main{grid-template-columns:minmax(0,1fr) 440px;gap:48px;align-items:start}
   aside{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}
 }

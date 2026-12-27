@@ -36,7 +36,7 @@ go after that one. The result is an estimate, so the tags carry a `fixme`.
 
 `#riconoscere` shows what the equipment looks like, what it means, what it is easily confused with, and its tags. Each card has its own
 address, such as `#riconoscere/dcf`. Below the cards, `catalogo.js` explains every element of the other tabs with an example, so adding an element to
-`data.js` means adding it there too (`test.js` checks it). The search box looks in titles, texts, extra words and tags. Texts, photo credits and drawings are in `riconoscere.js`. The photos in `img/` come from Wikimedia Commons,
+`data.js` means adding it there too (`test.js` checks it). The groups open and close, and a search opens the ones with results. The search box looks in titles, texts, extra words and tags. Texts, photo credits and drawings are in `riconoscere.js`. The photos in `img/` come from Wikimedia Commons,
 cropped and resized, and each keeps the Creative Commons licence shown under it on the page. The drawings are our own.
 
 ## The signal on the ground
@@ -48,6 +48,11 @@ The letters P, A, D, T, C, X and lambda share one matrix, so only one is lit at 
 It is built from the [diagrams of Italian signals on Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:SVG_diagrams_of_railway_signals_in_Italy)
 by Giopera, from original material by [Paolo Galimberti](https://www.galimbertipaolo.it/FS.htm), and has the same licence,
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+## Narrow screens
+
+Below 960 px the result is a bar at the bottom of the screen: it shows the tag that just changed and a copy button, and opens on the
+warnings, the tags and the drawing (`updateBar`, `openResult` and `arrangeResult` in `script.js`).
 
 ## Tabs
 
@@ -68,4 +73,5 @@ drawing can be a function of the field values. The signs are our own drawings, a
 - `catalogo.js`: what every element of the other tabs is, with an example
 - `logic.js`: from the figure to states and tags, without touching the page
 - `script.js`, `index.html`, `style.css`: the page. Raise the `?v=` numbers in `index.html`, and the one of `segnale.svg` in `script.js`, when a file changes
+- `og.jpg`: the preview image of shared links, 1200 x 630
 - `test.js`: `node --test test.js`
