@@ -3,17 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Piani schematici: dalle figure ai tag OSM</title>
+<title>Segnali ferroviari: dalle figure dei piani ai tag OSM</title>
 <meta name="description" content="Ricomponi segnali, deviatoi e altri componenti ferroviari italiani come sono disegnati sul piano schematico e copia i tag per OpenStreetMap.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="it_IT">
+<meta property="og:site_name" content="giope.re">
+<meta property="og:title" content="Segnali ferroviari: dalle figure dei piani ai tag OSM">
+<meta property="og:description" content="Ricomponi segnali, deviatoi e altri componenti ferroviari italiani come sono disegnati sul piano schematico e copia i tag per OpenStreetMap.">
+<meta property="og:url" content="https://segnali.giope.re/">
+<meta property="og:image" content="https://segnali.giope.re/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Quattro segnali ferroviari italiani disegnati come si vedono sul terreno">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f1d1b'/%3E%3Ccircle cx='16' cy='10' r='5' fill='%23e5342b'/%3E%3Ccircle cx='16' cy='22' r='5' fill='%23ffc21a'/%3E%3C/svg%3E">
 <script>
 // Tema scelto con il pulsante, condiviso da tutti i siti *.giope.re. Senza cookie vale quello del sistema.
 { const t = /(?:^|; )giope_theme=(light|dark)/.exec(document.cookie); if (t) document.documentElement.dataset.theme = t[1]; }
 </script>
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
 <header>
+  <a class="home" href="https://giope.re/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>giope.re</a>
   <h1>Segnali ferroviari</h1>
   <p>Ricomponi segnali, deviatoi e altri componenti come sono disegnati sul piano schematico: la pagina scrive i tag per OpenStreetMap.</p>
   <button id="theme" type="button" hidden></button>
@@ -240,7 +252,7 @@
 <div id="panel-riconoscere" role="tabpanel" aria-label="Riconoscere sul posto" hidden>
   <section data-browse class="prose">
     <h2>Che cos'è quella cosa?</h2>
-    <p>Cerca quello che vedi: un colore, una forma, la scritta su un cartello, una sigla del piano. Oppure scorri: prima gli apparecchi che si confondono, con le foto, poi tutti gli elementi delle altre schede, ognuno con un esempio.</p>
+    <p>Cerca quello che vedi: un colore, una forma, la scritta su un cartello, una sigla del piano. Oppure apri un gruppo: prima gli apparecchi che si confondono, con le foto, poi tutti gli elementi delle altre schede, ognuno con un esempio.</p>
     <p>Guarda dal marciapiede, dalla strada o in una foto: non entrare mai nell'area della ferrovia.</p>
   </section>
   <div id="search-box">
@@ -248,7 +260,6 @@
     <div><input type="search" id="search" placeholder="Per esempio: freccia gialla" autocomplete="off" enterkeyhint="search"><button type="button" id="search-clear" hidden>Cancella</button></div>
     <p id="found" role="status"></p>
   </div>
-  <div data-browse id="jumps" role="group" aria-label="Vai a un gruppo"></div>
   <section data-browse class="prose">
     <h2>Casi dubbi</h2>
     <dl id="doubts"></dl>
@@ -273,6 +284,12 @@
 </form>
 
 <aside id="result" aria-label="Risultato">
+  <div id="bar">
+    <button type="button" id="bar-toggle" aria-expanded="false" aria-controls="result-body"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg><span><b id="bar-count"></b> <code id="bar-tag"></code></span></button>
+    <button type="button" class="primary" id="bar-copy" data-copy="tags">Copia</button>
+    <p id="bar-status" class="sr-only" role="status"></p>
+  </div>
+  <div id="result-body">
   <div class="figures">
     <figure><div id="plan"></div><figcaption id="plan-caption">Sul piano</figcaption></figure>
     <figure id="field-figure"><div id="field"></div><figcaption>Sul terreno</figcaption></figure>
@@ -305,20 +322,21 @@
     <pre id="proposed" tabindex="0" aria-label="Tag proposti"></pre>
     <button type="button" data-copy="proposed">Copia la proposta</button>
   </div>
+  </div>
 </aside>
 </main>
 <footer>
   <p>Sui piani schematici G è il giallo e V il verde. In OSM Y è il giallo e G il verde. Le parentesi indicano le luci lampeggianti: <code>(Y-G)</code> insieme, <code>(Y)-(G)</code> alternate.</p>
   <p>Fonti: <a href="https://www.segnalifs.it/sfi/it/ac/N_schematici.htm">I piani schematici</a> su segnalifs.it e <a href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Signals_in_Italy">Signals in Italy</a>, <a href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Signs_in_Italy">Signs in Italy</a> e <a href="https://wiki.openstreetmap.org/wiki/OpenRailwayMap/Tagging">OpenRailwayMap/Tagging</a> sul wiki di OpenStreetMap. Le icone di <a href="https://github.com/hiddewie/OpenRailwayMap-vector">OpenRailwayMap-vector</a> sono un riferimento per i cartelli, insieme alle figure del Regolamento sui Segnali. Figure dei piani: Istruzione per il Servizio dei Deviatori (ISD) di RFI, allegato 4, e per il DCF la <a href="https://www.cifi.it/UplDocumenti/Trieste21092021/3-Cher.pdf">presentazione di RFI per il CIFI</a>. Codice su <a href="https://github.com/giopera/segnali">GitHub</a>.</p>
 </footer>
-<script src="data.js?v=16"></script>
-<script src="figures.js?v=16"></script>
-<script src="segnale.js?v=16"></script>
-<script src="signs.js?v=16"></script>
-<script src="riconoscere.js?v=16"></script>
-<script src="catalogo.js?v=16"></script>
-<script src="logic.js?v=16"></script>
-<script src="script.js?v=16"></script>
+<script src="data.js?v=17"></script>
+<script src="figures.js?v=17"></script>
+<script src="segnale.js?v=17"></script>
+<script src="signs.js?v=17"></script>
+<script src="riconoscere.js?v=17"></script>
+<script src="catalogo.js?v=17"></script>
+<script src="logic.js?v=17"></script>
+<script src="script.js?v=17"></script>
 <script>
 {
   const root = document.documentElement, btn = document.getElementById("theme");
